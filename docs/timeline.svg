@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 310" width="1100" height="310" role="img" aria-labelledby="title desc">
+<title id="title">版本画布 · 分支与合并示意</title>
+<desc id="desc">初稿之后，主线修改正文，排版支线试用两种布局并合回主线。交付之后留下独立备份点。</desc>
+<rect width="1100" height="310" rx="22" fill="#262624"/>
+<g font-family="Segoe UI, Microsoft YaHei, system-ui, sans-serif" font-size="19" fill="#f4f1ea">
+<g fill="none" stroke-width="4" stroke-linecap="round">
+<path d="M150 110H870" stroke="#e38d6d"/>
+<path d="M150 110C246 110 198 226 300 226H512C614 226 567 110 665 110" stroke="#98be7c"/>
+<path d="M870 110H1000" stroke="#cfad74" stroke-dasharray="3 10"/>
+</g>
+<g text-anchor="middle">
+<rect x="35" y="92" width="76" height="36" rx="9" fill="#49342e"/>
+<text x="73" y="117" fill="#ffac89">主线</text>
+<rect x="35" y="208" width="133" height="36" rx="9" fill="#344131"/>
+<text x="101" y="233" fill="#b7da9c">试 · 排版</text>
+<g stroke-width="4" fill="#262624">
+<g stroke="#e38d6d"><circle cx="150" cy="110" r="14"/><circle cx="408" cy="110" r="14"/><circle cx="665" cy="110" r="17"/><circle cx="870" cy="110" r="14"/></g>
+<g stroke="#98be7c"><circle cx="300" cy="226" r="14"/><circle cx="512" cy="226" r="14"/></g>
+</g>
+<g fill="#e38d6d"><circle cx="150" cy="110" r="6"/><circle cx="408" cy="110" r="6"/><circle cx="665" cy="110" r="8"/><circle cx="870" cy="110" r="6"/></g>
+<g fill="#98be7c"><circle cx="300" cy="226" r="6"/><circle cx="512" cy="226" r="6"/></g>
+<text x="150" y="71">初稿</text><text x="408" y="71">修改正文</text><text x="665" y="71">合并排版</text><text x="870" y="71">交付</text>
+<text x="300" y="271">试双栏布局</text><text x="512" y="271">改成单栏</text>
+<circle cx="1000" cy="110" r="7" fill="#cfad74"/><text x="1000" y="149" fill="#e2c28a" font-size="17">备份点</text>
+<text x="870" y="158" fill="#eea488" font-size="17">▲ 当前位置</text>
+</g>
+<text x="1046" y="270" font-size="15" fill="#bcb6ae" text-anchor="end">版本画布　/　分支示意</text>
+</g></svg>

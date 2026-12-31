@@ -1,0 +1,536 @@
+/* 版本画布的工作区与项目库共用主题。仅代码、编号、差异保留等宽字。 */
+:root{
+  --side:var(--vc-side,#f6f4ef);--bg:var(--vc-bg,#fcfbf8);--panel:var(--vc-panel,#fff);--field:var(--panel);
+  --ink:var(--vc-fg,#262521);--soft:var(--vc-muted,#756f66);--line:var(--vc-line,#e6e2db);
+  --edge:#dcd7ce;--hover:rgba(87,74,53,.06);--on:var(--vc-tint,#fae9dd);
+  --main:var(--vc-accent,#b4471e);--main2:color-mix(in srgb,var(--main) 84%,black);--onmain:#fff;
+  --warn:#8b550e;--caution:#fff5e3;--link:#245e99;--shade:rgba(46,40,32,.26);
+  --add:#e9f6ed;--add2:#bde9cd;--del:#fff0eb;--del2:#ffd1c4;--ok:#287044;--error:#b53e2e;
+  --lift:0 1px 3px #39270d08,0 6px 18px #39270d08;--float:0 6px 16px #39270d0a,0 18px 42px #39270d12;
+  --git-0:var(--main);--git-1:#286d65;--git-2:#416793;--git-3:#896022;
+  --git-4:#84568c;--git-5:#8f495c;--git-6:#5c6975;
+  --bar:50px;--sw:var(--vc-width,clamp(194px,16vw,248px));
+  --font:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  --mono:"Cascadia Mono","Cascadia Code",Consolas,"Microsoft YaHei UI",monospace;
+  color-scheme:light;accent-color:var(--main);word-spacing:normal
+}
+html[data-accent=pine]{--git-1:#aa4d25}
+html[data-accent=iris]{--git-4:#aa4d25}
+html[data-accent=graphite]{--git-6:#aa4d25}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:14px/1.55 var(--font);display:grid;grid-template:var(--bar) minmax(0,1fr)/var(--sw) minmax(0,1fr)}
+button,input,textarea{font:inherit;color:inherit;word-spacing:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--main);outline-offset:1px}
+::selection{background:var(--on);color:var(--ink)}
+::placeholder{color:var(--soft);opacity:1}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#cfc8be;border:3px solid transparent;border-radius:9px;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background-color:#b6aea2}
+::-webkit-scrollbar-corner{background:none}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;flex:none}
+
+/* ---------- 顶上一条：拖动窗口、项目名、搜索、缩放、窗口按钮 ---------- */
+#top{grid-area:1/2;display:flex;align-items:center;gap:4px;padding-left:20px;min-width:0;user-select:none;background:var(--side)}
+#crumb{display:flex;gap:10px;align-items:baseline;flex:1;min-width:0;white-space:nowrap}
+#crumb b,#crumb span{overflow:hidden;text-overflow:ellipsis}
+#crumb b{font-size:15px;font-weight:600;flex:none;max-width:74%}
+#crumb span{color:var(--soft);font-size:12px;min-width:0}
+@media(max-width:1120px){#cPath{display:none}}
+.ghost-btn{border:0;background:none;border-radius:7px;height:32px;padding:0 10px;white-space:nowrap;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:background-color .14s,color .14s}
+.ghost-btn:hover{background:var(--hover);color:var(--ink)}
+.ghost-btn:active{background:var(--on)}
+.sq{width:32px;padding:0}
+#find{display:flex;align-items:center;gap:7px;width:clamp(158px,17vw,270px);height:32px;padding:0 10px;border-radius:8px;background:var(--panel);border:1px solid var(--edge);transition:border-color .15s;color:var(--soft);margin-right:6px;flex:0 1 auto;min-width:120px;cursor:text}
+#find:hover{border-color:#c1b9ae}
+#find:focus-within{border-color:var(--main);background:var(--field)}
+#q{flex:1;min-width:0;border:0;background:none;padding:0;color:var(--ink);outline:0;user-select:text}
+#q::-webkit-search-cancel-button{display:none}
+#qn{font-size:12px;white-space:nowrap}
+#win{display:flex;align-self:stretch;margin-left:8px}
+#win button{width:46px;border:0;background:none;color:var(--ink);display:grid;place-items:center;outline-offset:-3px}
+#win button:hover,#win button.hov{background:var(--on);color:var(--ink)}
+#win #wX:hover,#win #wX.hov{background:#c42b1c;color:#fff}
+#win svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:1;pointer-events:none;shape-rendering:crispEdges}
+#win #wX svg{shape-rendering:auto;stroke-width:1.1}
+#win .two{display:none}
+.max #win .two{display:inline}
+.max #win .one{display:none}
+#bSide{position:fixed;left:7px;top:calc((var(--bar) - 32px)/2);z-index:3;color:var(--soft)}
+@media(max-width:1030px){
+  #top{gap:2px;padding-left:12px}
+  #top .ghost-btn:not(.sq){padding-inline:7px}
+  #win{margin-left:2px}
+  #win button{width:39px}
+  #crumb b{max-width:100%}
+}
+.slim{--sw:0px}
+body.slim>aside{display:none}
+.slim #top{padding-left:50px}
+
+/* ---------- 左边的项目栏，一直通到顶 ---------- */
+body>aside{grid-area:1/1/3/2;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0}
+body>aside header{height:var(--bar);flex:none;display:flex;align-items:center;padding-left:43px;user-select:none;border-bottom:1px solid var(--line)}
+body>aside h1{display:flex;align-items:center;gap:7px;font-size:16px;font-weight:600;margin:0;white-space:nowrap}
+body>aside h1 svg,#spark{width:18px;height:18px;flex:none;color:var(--main);fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+body>aside :is(#bLibrary,#gitSettings,#bActivity){flex:none;justify-content:flex-start;height:38px;gap:11px;margin:4px 11px 0;padding:0 12px;border-radius:8px}
+body>aside #bLibrary{margin-top:14px}
+body>aside #gitSettings{margin-bottom:10px}
+body>aside :is(#bLibrary,#gitSettings,#bActivity) svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:1350px){
+  body>aside h1{font-size:15px;gap:5px}
+  body>aside header{padding-left:39px}
+  body>aside h1 svg,#spark{width:16px;height:16px}
+}
+#bAdd,#bRecover{margin:4px 10px 0;justify-content:flex-start;height:34px;padding:0 10px;gap:9px}
+#bRecover{margin:0 10px 12px}
+#bAdd svg,#bRecover svg{color:var(--main)}
+.cap{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:14px 12px 0;border-top:1px solid var(--line);padding:14px 8px 7px;color:var(--soft);font-size:12px;white-space:nowrap}
+#at{overflow:hidden;text-overflow:ellipsis}
+#repos{overflow:auto;padding:0 0 14px 10px;flex:1;scrollbar-gutter:stable}
+.repo{display:grid;grid-template-columns:16px minmax(0,1fr);gap:3px 10px;width:100%;text-align:left;background:none;border:0;border-radius:9px;padding:10px 11px;margin-bottom:3px;line-height:1.45;outline-offset:-2px;transition:background-color .13s}
+.repo:hover{background:var(--hover)}
+.repo[aria-current=true]{background:var(--on);color:var(--main2)}
+.repo>b,.repo>span:last-child{grid-column:2}
+.repo>.face{margin-top:2px}
+.repo b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
+.repo[aria-current=true] b{font-weight:600}
+.rw:is(:hover,:focus-within) .repo b{padding-right:22px}
+.repo>span:last-child{font-size:12px;color:var(--soft);line-height:1.55;overflow-wrap:anywhere}
+.repo[aria-current=true]>span:last-child{color:color-mix(in srgb,var(--soft) 72%,var(--ink))}
+.repo em{font-style:normal;color:var(--warn)}
+
+/* ---------- 画布 ---------- */
+body>main{grid-area:2/2;position:relative;overflow:hidden;min-width:0;border-top:1px solid var(--line)}
+#stage{position:absolute;inset:0;cursor:grab;touch-action:none;background:radial-gradient(circle,#7e736223 .85px,transparent 1px) center / 17px 17px}
+#stage.drag{cursor:grabbing}
+#stage>svg{width:100%;height:100%;display:block;user-select:none}
+#svg text{font-family:inherit}
+:where(#svg) text{fill:var(--ink)}
+.edge{fill:none;stroke-linecap:round;stroke-width:2;opacity:.82}
+.edge[stroke-dasharray]{opacity:.65}
+.edge.main{stroke-width:2.75;opacity:1}
+.node{cursor:pointer}
+.node:focus,.seg:focus{outline:none}
+.pad{fill:transparent}
+.node .c{r:8px;fill:var(--c);stroke:var(--bg);stroke-width:5;transition:r .14s,fill .14s}
+.node.tip .c{r:11px}
+.node:hover .c{r:10px}
+.node.tip:hover .c{r:13px}
+.mg{r:12px;fill:none;stroke:var(--c);stroke-width:1.5}
+.node.tip .mg{r:16px}
+.ring{r:17px;fill:none;stroke:var(--c);stroke-width:2;opacity:0;transition:opacity .14s}
+.node.tip .ring{r:20px}
+.node:hover .ring,.node.tip .ring{opacity:.19}
+.node.sel .ring,.node:focus-visible .ring{opacity:1}
+.node:focus-visible .ring{stroke:var(--ink)}
+.num{font-size:12px;text-anchor:middle;fill:var(--soft)}
+.node.tip .num{fill:var(--c);font-weight:600}
+.ttl{font-size:13px;text-anchor:middle;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+.node:hover .ttl,.node.sel .ttl,.node.tip .ttl{fill:var(--c);font-weight:600}
+.ttl.hit{fill:var(--main2)!important}
+.node.gp-match .ring{opacity:1;stroke:var(--main);stroke-width:3}
+.node.gp-match .ttl{font-weight:650}
+.day{font-size:12px;fill:var(--soft);text-anchor:middle}
+.tick{stroke:var(--edge)}
+.pill rect{fill:var(--panel);stroke:var(--c);stroke-opacity:.48}
+.pill text{fill:var(--c);font-size:13px;font-weight:600}
+.note{font-size:12px;fill:var(--soft);paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+.here{fill:var(--main);font-weight:600}
+.wn{fill:var(--warn)!important}
+.node.ghost .c{r:13px;fill:var(--bg);stroke:var(--warn);stroke-width:1.5;stroke-dasharray:3 4}
+.node.ghost:hover .c{r:15px;fill:var(--caution)}
+.node.ghost .num{font-size:16px;fill:var(--warn)}
+.far .near,.over{display:none}
+.far .over{display:inline}
+.far .edge{vector-effect:non-scaling-stroke;stroke-width:1.5px}
+.far .edge.main{stroke-width:2px}
+.seg{cursor:pointer}
+.seg .b{fill:var(--c);stroke:var(--bg);rx:5px;transition:stroke .12s}
+.seg:hover .b,.seg:focus-visible .b,.seg.sel .b{stroke:var(--ink)}
+.cnt{font-size:12px;font-weight:600;text-anchor:middle;fill:var(--onmain)}
+.fd,.ft,.fn{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;font-size:12px}
+.fd,.ft{text-anchor:middle}
+.fd{fill:var(--soft)}
+.node.ghost .c.sm{r:12px}
+#empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:15px;color:var(--soft);pointer-events:none;padding:0 40px}
+
+/* ---------- 浮在画布上的面板 ---------- */
+.box{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--lift)}
+#map{right:16px;bottom:16px;width:220px;height:64px;cursor:pointer}
+#mapv{position:absolute;bottom:20px;height:56px;left:calc(100% - 236px);background:color-mix(in srgb,var(--main) 11%,transparent);border:1px solid var(--main);border-radius:6px;pointer-events:none}
+#info{right:16px;top:14px;bottom:96px;width:340px;padding:18px 20px;overflow:auto;box-shadow:var(--float);user-select:text}
+#info>.k:first-of-type{padding-right:23px;color:var(--main);font-weight:500}
+#info h2+p{font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums}
+#info .acts{border-block:1px solid var(--line);padding:14px 0}
+#info .acts .btn:not(.go){background:var(--bg)}
+#info .acts .btn:not(.go,:disabled):hover{background:var(--hover)}
+#info h2{font-size:18px;font-weight:600;margin:4px 30px 8px 0;line-height:1.5;overflow-wrap:anywhere}
+#info p{margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.k,#info .k{color:var(--soft);font-size:12px}
+#info ul{list-style:none;margin:8px 0 0;padding:0;font-size:13px}
+#info li{padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#info li b{margin-right:8px;font-weight:400;color:var(--soft)}
+#x{position:absolute;right:10px;top:10px}
+#tip{z-index:4;box-shadow:var(--float);width:300px;padding:10px 12px;pointer-events:none}
+#tip div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);font-size:12px}
+#tip .k{color:var(--soft)}
+#toast{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--edge);box-shadow:var(--float);border-radius:10px;padding:9px 16px;max-width:70%;z-index:5}
+#toast:popover-open{position:fixed;inset:auto auto 8px 50%;margin:0;color:var(--ink)}
+#toast{pointer-events:none}
+#toast::before{content:'';display:inline-block;vertical-align:2px;border-radius:50%;width:6px;height:6px;margin-right:9px;background:var(--main)}
+
+/* ---------- 按钮和弹窗 ---------- */
+.btn{border:1px solid var(--edge);border-radius:8px;background:var(--panel);padding:6px 13px;transition:background-color .14s,border-color .14s,color .14s}
+.btn:hover:not(:disabled){background:var(--hover);border-color:#c5bdb2}
+.btn:active:not(:disabled){background:var(--on)}
+.btn.go{background:var(--main);border-color:var(--main);color:var(--onmain);font-weight:600}
+.btn.go:hover:not(:disabled){background:var(--main2);border-color:var(--main2)}
+.btn:disabled{cursor:default;opacity:.5}
+.btn.go:disabled{background:none;border-color:var(--edge);color:var(--soft);font-weight:400;opacity:1}
+.acts{display:flex;flex-direction:column;gap:6px;margin:12px 0}
+.acts .btn{text-align:left}
+dialog{border:1px solid var(--edge);border-radius:14px;background:var(--panel);color:var(--ink);padding:20px 22px;width:min(620px,92vw);max-height:calc(100vh - 108px);box-shadow:0 16px 64px rgba(58,41,22,.18)}
+dialog::backdrop{background:linear-gradient(transparent var(--bar),var(--shade) var(--bar))}
+dialog h2{margin:0 0 12px;font-size:18px;font-weight:600}
+dialog p{margin:0 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+dialog label.f{display:block;margin:0 0 6px;color:var(--ink)}
+dialog input[type=text],dialog textarea{width:100%;border:1px solid var(--edge);border-radius:8px;padding:8px 11px;background:var(--field);resize:vertical;outline:0}
+dialog input[type=text]:focus,dialog textarea:focus{border-color:var(--main);outline:2px solid var(--on)}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.files{border:1px solid var(--line);border-radius:8px;height:44vh;overflow:auto;margin:6px 0 0;background:var(--field)}
+.files .r{display:flex;gap:8px;padding:3px 10px;align-items:center;flex-wrap:wrap}
+.files .r:hover{background:var(--hover)}
+.files .n{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere;border:0;background:none;padding:2px 0}
+.files .top{font-weight:600}
+.files .tw{border:0;background:none;width:20px;padding:0;color:var(--soft);font-size:15px;line-height:1}
+.files small{color:var(--soft);white-space:nowrap}
+.files em{font-style:normal;color:var(--warn);font-size:12px}
+.files input{margin:0;flex:none}
+.cnum{display:block;margin-top:14px;font-weight:600}
+.kinds{height:auto}
+.kinds label{display:grid;grid-template-columns:20px 1fr 90px 90px;gap:8px;padding:7px 12px;border-top:1px solid var(--line);align-items:center}
+.kinds label:first-child{border:0}
+.kinds small{text-align:right}
+.more{margin:8px 0;font-size:12px;max-height:20vh;overflow:auto;overflow-wrap:anywhere}
+.more details div{color:var(--soft);padding-left:16px}
+.pickrow{display:flex;gap:8px}
+.pickrow .btn{flex:none}
+.link{border:0;background:none;color:var(--link);padding:0;text-align:left;overflow-wrap:anywhere}
+.link:hover{text-decoration:underline}
+#dlg{width:min(760px,92vw)}
+#look{width:min(1080px,94vw);height:calc(100vh - 108px);padding:0;overflow:hidden}
+#look[open]{display:flex;flex-direction:column}
+#look .lh{background:var(--bg)}
+#look .lb{user-select:text}
+#look .vers{background:var(--side)}
+#look .vers button[aria-current=true]{color:var(--main2);font-weight:600}
+#look .vers button[aria-current=true] small{color:var(--main2)}
+.lh{display:flex;gap:16px;justify-content:space-between;align-items:flex-start;padding:16px 20px 12px;border-bottom:1px solid var(--line)}
+.lh h2{margin:0;overflow-wrap:anywhere}
+.lh small{color:var(--soft);overflow-wrap:anywhere}
+.lh .btn{flex:none}
+.lb{flex:1;overflow:auto;padding:14px 20px 20px}
+.sum{display:flex;gap:8px}
+.sum ins,.sum del{text-decoration:none;border-radius:5px;padding:1px 8px;background:var(--add)}
+.sum del{background:var(--del)}
+.diff{font-family:var(--mono);font-size:13px;word-spacing:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;line-height:1.7;background:var(--field)}
+.diff>div{padding:0 12px 0 28px;white-space:pre-wrap;overflow-wrap:anywhere;position:relative}
+.sum ins{color:var(--ok)}
+.sum del{color:var(--error)}
+.diff .add{background:var(--add)}
+.diff .del{background:var(--del)}
+.diff .add::before,.diff .del::before{content:'+';position:absolute;left:10px;color:var(--ok)}
+.diff .del::before{content:'-';color:var(--error)}
+.diff mark{color:inherit;background:var(--add2);border-radius:3px}
+.diff .del mark{background:var(--del2);text-decoration:line-through}
+.diff .gap{color:var(--soft);background:var(--hover);font-size:12px;text-align:center}
+.pics{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.pics figure{margin:0;min-width:0}
+.pics figcaption{margin-bottom:8px}
+.pics img{max-width:100%;max-height:60vh;border:1px solid var(--line);border-radius:6px;background:repeating-conic-gradient(#f2f0eb 0 25%,#fff 0 50%) 0 0/16px 16px}
+
+/* 操作反馈都在约半秒内结束。视口隐藏或减少动效时不做入场。 */
+@keyframes gitFade{from{opacity:0}}
+@keyframes gitRise{from{opacity:0;transform:translateY(5px)}}
+@keyframes gitDetail{from{opacity:0;transform:translateX(10px)}}
+@keyframes gitGrow{from{opacity:.35;transform:scale(.75)}}
+@keyframes gitPop{0%{transform:scale(.8)}52%{transform:scale(1.16)}100%{transform:scale(1)}}
+#act .busy{color:var(--main);font-weight:500}
+#act .busy::before{content:none}
+html:not([data-motion=reduce]){
+  .intro .in{animation:gitGrow .21s ease-out backwards;animation-delay:calc(var(--d,0)*.12s)}
+  .intro :is(.ttl,.day,.pill,.note){animation:gitFade .22s ease-out backwards;animation-delay:calc(.04s + var(--d,0)*.12s)}
+  .intro .near .edge{animation:gitFade .18s ease-out}
+  .node.new .in{animation:gitPop .32s ease-out}
+  #info:not([hidden]){animation:gitDetail .18s ease-out}
+  #toast:not([hidden]){animation:gitFade .14s ease-out}
+  #menu:not([hidden]),#who:not([hidden]),:is(#dlg,#look,#sure,#activity)[open]{animation:gitRise .15s ease-out}
+}
+html[data-motion=reduce] :is(body>aside,#top,#stage,#act,#info,#dlg,#look,#sure,#activity,#menu) *{transition:none;animation:none}
+html[data-map=hide] :is(#map,#mapv){display:none}
+html[data-density=compact] .repo{padding-block:6px;row-gap:1px}
+html[data-density=compact] body>aside :is(#bLibrary,#gitSettings,#bActivity){height:32px}
+html[data-density=compact] :is(#dlg,#look,#sure) .btn{padding-block:4px}
+@media(max-height:700px){
+  #info{top:8px;right:8px}
+  body>aside .cap{margin-top:7px;padding-block:7px}
+}
+
+/* ---------- 备份点、小旗、文件历史、备份、项目菜单 ---------- */
+.node.auto .c{r:7.5px;fill:var(--soft);stroke-width:5}
+.node.auto:hover .c{r:9px;fill:var(--ink)}
+.node.auto .num{font-size:11px}
+.flag{font-size:12px;text-anchor:middle;fill:var(--warn);paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{color:var(--warn);border:1px solid rgba(226,181,87,.4);border-radius:7px;padding:1px 3px 1px 9px;overflow-wrap:anywhere}
+.chip button{border:0;background:none;color:var(--soft);padding:0 6px}
+.chip button:hover{color:var(--ink)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pair .btn{text-align:center}
+.alert{color:var(--warn);background:var(--caution);border:1px solid #efdab5;border-radius:8px;padding:8px 12px}
+dialog p.k{margin-bottom:8px}
+.gap-t{margin-top:10px}
+#sure{width:min(480px,92vw)}
+.tl{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;flex:none}
+.two{flex:1;min-height:0;display:grid;grid-template-columns:270px minmax(0,1fr)}
+.two>.vers{border-right:1px solid var(--line);padding:10px 4px 10px 10px;overflow:auto;scrollbar-gutter:stable}
+.vers button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:6px 10px;margin-bottom:1px;outline-offset:-2px}
+.vers button:hover{background:var(--hover)}
+.vers button[aria-current=true]{background:var(--on)}
+.vers span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vers small{color:var(--soft);font-size:12px}
+.vers .auto span{color:var(--soft)}
+.slim-v{max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px;margin:10px 0}
+.slim-v button{display:flex;justify-content:space-between;gap:10px;padding:3px 8px}
+.take{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;min-height:32px}
+.found{margin-top:10px}
+.clash,.plan{height:auto;max-height:34vh}
+.plan .n{padding:1px 0}
+.sf{border-top:1px solid var(--line);padding:14px 0}
+.sf:first-of-type{border:0;padding-top:4px}
+.sf p{margin:4px 0 8px}
+.sw{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
+.sw input{margin:4px 0 0;flex:none}
+.row.l{justify-content:flex-start;margin-top:8px;flex-wrap:wrap}
+.path{overflow-wrap:anywhere;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:6px 11px}
+.kr{display:grid;grid-template-columns:1fr 90px 90px;gap:8px;padding:5px 12px;border-top:1px solid var(--line)}
+.kr:first-child{border:0}
+.rw{position:relative}
+.dots{position:absolute;right:5px;top:7px;width:26px;height:22px;border:0;border-radius:6px;background:var(--panel);color:var(--ink);padding:0;line-height:1;opacity:0}
+.rw:hover .dots,.dots:focus-visible{opacity:1}
+.dots:hover{background:var(--edge)}
+.repo b.pin::after{content:' ⌃';color:var(--main)}
+.hid{border:0;background:none;color:var(--soft);font-size:12px;padding:8px 10px;width:100%;text-align:left;border-radius:8px}
+.hid:hover{background:var(--hover);color:var(--ink)}
+#menu{position:fixed;z-index:9;box-shadow:var(--float);padding:5px;min-width:150px;border-radius:10px}
+#menu button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:6px;padding:5px 10px}
+#menu button:hover,#menu button:focus-visible{background:var(--on);outline:0}
+
+/* ---------- 是哪个 AI 做的 ---------- */
+/* 原 Codex 图形是白色透明图，浅色工作区仅压暗图形本身。 */
+img.face[alt="Codex"],#world image[href="ai/codex.png"]{filter:brightness(.2)}
+.face{width:16px;height:16px;display:inline-block;flex:none;vertical-align:-3px}
+span.face{border-radius:50%;font-size:11px;line-height:14px;text-align:center;word-spacing:0;border:1px solid var(--edge);color:var(--ink)}
+span.face.huh{border-style:dashed;color:var(--soft)}
+.node.by .c,.node.by.tip .c{fill:var(--panel);stroke:var(--c);stroke-width:2}
+.node.by:is(:hover,.sel) .c{fill:color-mix(in srgb,var(--c) 7%,white)}
+.node.by .c{r:12px}
+.node.by:hover .c{r:13px}
+.node.by.tip .c{r:15px}
+.node.by.tip:hover .c{r:16px}
+.node.by .mg{r:16px}
+.node.by.tip .mg{r:19px}
+.node.by .ring{r:19.5px}
+.node.by.tip .ring{r:23px}
+.node .huh{font-size:10px;font-weight:700;text-anchor:middle;fill:var(--bg);pointer-events:none}
+.odd{text-anchor:middle;fill:var(--ink)}
+.by-ai{display:flex;align-items:center;gap:8px;margin:8px 0}
+#who{position:fixed;z-index:8;box-shadow:var(--float);width:max-content;max-width:380px;padding:11px 14px;pointer-events:none}
+#who .ln{display:grid;grid-template-columns:16px auto minmax(0,1fr) auto;gap:9px;align-items:center;padding:2px 0;white-space:nowrap}
+#who b{font-weight:400}
+#who .ln span:not(.face){color:var(--soft);font-size:12px}
+#who em{font-style:normal;color:var(--main);font-size:12px}
+#who p{margin:0 0 3px;overflow-wrap:anywhere}
+#who .ln+p{margin-top:6px}
+
+/* 项目右栏内的 Git 画布。所有导航和标题栏保持不动。 */
+#gitWorkspace{
+  position:relative;flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;
+  container:gitPane / inline-size;--gp-height:49px;
+  background:var(--bg);color:var(--ink);font:14px/1.5 var(--font);user-select:none;
+}
+#gitWorkspace>main{position:relative;min-width:0;min-height:0;flex:1;overflow:hidden}
+#gitWorkspace #svg{pointer-events:auto}
+#gpOverview{position:absolute;inset:0 auto 0 0;overflow:hidden;pointer-events:none;user-select:none}
+#gitWorkspace.gp-full #stage{cursor:zoom-in}
+#gitWorkspace.gp-full :is(#map,#mapv,#svg){display:none}
+#gpOverview canvas{display:block}
+#gpInspect{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none}
+#gpTrace{stroke-linecap:round;stroke-width:2.3;filter:drop-shadow(0 1px 2px var(--panel))}
+#gitWorkspace.gp-full #bAll{color:var(--main);background:var(--on)}
+#gitWorkspace .gp-zoom button:disabled{opacity:.42;cursor:default}
+.gp-overview-heading{position:absolute;inset:17px 23px auto;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;color:var(--soft);font-size:13px;line-height:1.55}
+.gp-overview-heading strong{font-size:16px;color:var(--ink);font-weight:600}
+.gp-overview-heading .gp-guide{margin-left:auto;font-size:12px}
+#gpLocator{position:absolute;display:block;width:13px;height:13px;border-radius:50%;border:2px solid var(--ink);background:var(--on);box-shadow:0 0 0 2px var(--panel);top:0;left:0;transform:translate(-50%,-50%)}
+#gitWorkspace.gp-full #tip{max-width:min(350px,calc(100% - 30px));overflow-wrap:anywhere}
+#gitWorkspace.gp-full #tip strong{font-size:14px;font-weight:600}
+#gitWorkspace.gp-full #tip .k{margin-top:3px}
+#gitWorkspace.gp-full:has(#info:not([hidden])) .gp-guide{display:none}
+#gitTools,.gp-tools-nav,#act,.gp-btn,.gp-clean,.gp-zoom,.gp-head,.gp-locate,.gp-line{display:flex;align-items:center;min-width:0}
+#gitTools{flex:none;gap:9px;padding:6px clamp(14px,2cqw,28px) 9px;height:var(--gp-height);border-bottom:1px solid var(--line)}
+#gitTools #find{width:clamp(136px,22cqw,268px);min-width:105px;height:31px;margin:0 2px 0 auto;font-size:13px}
+#gitTools #find:has(#qSteps:not([hidden])){width:clamp(207px,29cqw,326px);padding-right:3px;gap:5px}
+#gitTools #qn{font-variant-numeric:tabular-nums}
+#gitTools #qSteps{display:flex;flex:none;gap:1px}
+#gitTools #qSteps button{display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:5px;background:none;color:var(--ink);cursor:pointer}
+#gitTools #qSteps button:hover{background:var(--hover)}
+#gitTools #qSteps svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.55}
+.gp-tools-nav{gap:4px;flex:1}
+.gp-btn,.gp-zoom button,.gp-extra,.gp-locate,.gp-use{background:none;border:0;border-radius:7px;line-height:1.5}
+.gp-btn,.gp-zoom button{white-space:nowrap;height:32px;gap:7px;cursor:pointer;padding:0 9px;color:var(--ink);font-size:13px}
+#gitWorkspace .gp-icon{display:block;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;flex:none}
+.gp-btn:hover:not(:disabled),.gp-zoom button:hover,.gp-extra:hover,.gp-line:hover,.gp-line:focus-within{background:var(--hover)}
+.gp-btn[aria-expanded=true],.gp-btn:active:not(:disabled){background:var(--on);color:var(--main)}
+.gp-btn>strong,.gp-btn>span,.gp-caption strong,.gp-caption small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#gpBranches,#gpTree{padding-inline:8px 5px;max-width:47%;min-width:min(118px,47%)}
+#gpBranches{color:var(--main);background:var(--on);flex-shrink:.6}
+#gpBranches:hover{background:color-mix(in srgb,var(--main) 8%,var(--on))}
+#gpBranches strong{font-weight:600}
+#library .vc-ref-name{display:flex;align-items:baseline;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden}
+#library .vc-ref-name .vc-ref-start{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#library .vc-ref-name .vc-ref-end{flex:none}
+#gpBranches .gp-count{font-size:12px;opacity:.85;flex:none}
+#gpTree{color:var(--soft)}
+#gpBranches .gp-icon:last-child,#gpTree .gp-icon:last-child{width:14px;height:14px;transition:transform .18s ease-out}
+#gpBranches[aria-expanded=true] .gp-icon:last-child,#gpTree[aria-expanded=true] .gp-icon:last-child{transform:rotate(180deg)}
+#act{flex:none;gap:6px}
+#act .btn{font-size:13px;height:31px;padding:4px 13px;white-space:nowrap}
+#act .gp-more{width:31px;padding:0;justify-content:center}
+#act>span{font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:32cqw}
+#act .gp-clean{color:var(--soft);gap:5px;padding:0 6px}
+#act .gp-clean .gp-icon{color:var(--ok);stroke-width:2.3}
+#gitWorkspace .gp-zoom{
+  left:50%;bottom:20px;transform:translateX(-50%);border-radius:10px;padding:4px;gap:2px;
+  box-shadow:var(--lift);background:var(--panel)
+}
+.gp-zoom button{width:32px;display:inline-flex;justify-content:center;align-items:center;padding:0}
+.gp-zoom #gpScale{width:55px;font-variant-numeric:tabular-nums}
+.gp-zoom #bAll{position:relative;margin-left:10px}
+.gp-zoom #bAll:before{content:'';position:absolute;left:-6px;top:6px;bottom:6px;width:1px;background:var(--line)}
+#gitWorkspace #info{right:0;top:0;bottom:0;width:clamp(326px,34cqw,436px);border-radius:0;border-width:0 0 0 1px;z-index:3;box-shadow:-3px 0 14px #2c1b0906}
+#gitWorkspace>main:has(#info:not([hidden])) :is(#map,#mapv){display:none}
+#gitWorkspace>main:has(#info:not([hidden])) .gp-zoom{left:calc((100% - clamp(326px,34cqw,436px)) / 2)}
+#gitWorkspace #toast{bottom:78px}
+#gitWorkspace #map{right:20px;bottom:20px;cursor:crosshair;touch-action:none}
+#gitWorkspace #mapv{top:calc(100% - 84px);bottom:auto;left:calc(100% - 240px);border-radius:4px}
+#gitWorkspace.gp-unavailable :is(.gp-zoom,#find){display:none}
+#gitWorkspace.gp-unavailable #act{margin-left:auto}
+#gitWorkspace .gp-popup{
+  display:flex;flex-direction:column;position:absolute;z-index:8;top:calc(var(--gp-height) - 6px);
+  width:min(366px,calc(100% - 16px));max-height:min(460px,calc(100% - var(--gp-height) - 6px));
+  border-radius:13px;border:1px solid var(--line);box-shadow:var(--float);background:var(--panel);
+  padding:10px;overflow:hidden;font-size:13px
+}
+#gitWorkspace #gpActions{width:207px;padding:6px;overflow:auto}
+#gitWorkspace #lines.gp-popup{width:min(466px,calc(100% - 16px))}
+#gpActions .gp-btn{gap:10px;height:36px;min-height:33px}
+#gpActions small{font-size:11px;color:var(--soft);margin-left:auto}
+#gitWorkspace #gpActions .gp-small-branch{display:none}
+.gp-head{padding:4px 6px 10px;gap:10px}
+.gp-head strong{font-size:14px;font-weight:600}
+.gp-head small,.gp-caption small{font-size:12px;color:var(--soft)}
+.gp-head .gp-total{margin-left:auto}
+.gp-popup .gp-filter{flex:none;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 11px;margin-bottom:7px;color:var(--ink);user-select:text}
+.gp-rows,#gitWorkspace #repos{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 2px 0 0}
+.gp-line{gap:6px;border-radius:8px;padding-right:6px}
+.gp-locate{flex:1;gap:10px;min-height:55px;text-align:left;outline-offset:-2px;padding:5px 8px}
+.gp-popup:has(.gp-filter:focus) .gp-locate.gp-point{background:var(--on);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--main) 23%,transparent)}
+.gp-locate>i{height:3px;width:15px;background:var(--c);border-radius:3px;flex:none}
+.gp-caption{min-width:0;display:flex;flex-direction:column;gap:1px}
+.gp-caption strong{font-size:14px;font-weight:500;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;line-height:1.5}
+.gp-locate[aria-current=true] strong{color:var(--main);font-weight:600}
+.gp-tag,.gp-use{font-size:12px;border-radius:6px;padding:4px 8px}
+.gp-tag{background:var(--on);color:var(--main)}
+.gp-use{color:var(--soft);border:1px solid var(--line)}
+.gp-use:hover{color:var(--main);background:var(--panel);border-color:var(--main)}
+.gp-extra{width:100%;padding:8px;min-height:32px;text-align:left;color:var(--soft)}
+.gp-popup>.gp-extra{margin-top:6px;border-top:1px solid var(--line)}
+.gp-empty{text-align:center;color:var(--soft);padding:8px}
+#who,#menu{z-index:85}
+#gitWorkspace #repos .repo{min-height:51px;margin-bottom:2px;padding-block:7px;outline-offset:-2px}
+#gitWorkspace #repos .repo>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gitWorkspace #repos .dots{top:7px}
+@container gitPane (max-width:920px){
+  #gitWorkspace #map,#gitWorkspace #mapv{display:none}
+  #gitTools{gap:5px}
+}
+@container gitPane (max-width:840px){
+  #gitTools .gp-branch-action{display:none}
+  #gitWorkspace #gpActions .gp-small-branch{display:flex}
+  #gpTree{font-size:12px}
+}
+@container gitPane (max-width:660px){
+  #gpTreeName,#gpBranches .gp-count,.gp-btn .gp-count{display:none}
+  #gpTree{min-width:54px}
+  #gpBranches{max-width:calc(100% - 59px)}
+  #act .gp-clean{font-size:0;gap:0}
+  #gitTools{gap:2px;padding-inline:7px}
+  #gitTools #find{min-width:82px}
+}
+@container gitPane (max-width:550px){
+  #gitWorkspace>main:has(#info:not([hidden])) .gp-zoom{display:none}
+  #gitWorkspace #info{width:100%}
+}
+html[data-motion=full] #gitWorkspace .gp-popup:not([hidden]){animation:gitRise .15s var(--vc-ease,ease-out)}
+html[data-density=compact] #gitWorkspace{--gp-height:43px}
+html[data-density=compact] #gitTools{padding-block:4px 6px}
+html[data-density=compact] .gp-locate{min-height:45px}
+
+#info .gp-ref-label{display:flex;align-items:center;gap:10px;color:var(--soft);font-size:12px;flex-wrap:wrap}
+#info .gp-ref{flex:1;max-width:100%;min-width:100px;border-radius:7px;border:1px solid var(--edge);color:var(--ink);font:inherit;background:var(--field);padding:5px}
+#info .gp-ref-actions{display:contents}
+#info .acts .btn{overflow-wrap:anywhere}
+/* 阅读提交时，时间、说明和文件优先。切换分支与恢复等动作只在展开后出现。 */
+#gitWorkspace #info{--gp-inset:21px;padding:var(--gp-inset) clamp(18px,2cqw,26px);scrollbar-width:thin;overscroll-behavior:contain}
+#info .gp-kicker,#info .gp-identity,#info .gp-by,#info .gp-file-head,#info .gp-ops summary{display:flex;align-items:center;gap:7px}
+#info .gp-kicker{min-height:25px;color:var(--main2);font-size:13px;position:sticky;top:calc(-1 * var(--gp-inset));margin-top:calc(-1 * var(--gp-inset));padding:var(--gp-inset) 28px 10px 0;background:var(--panel);z-index:1}
+#info .gp-branch-label{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+#info .gp-now{flex:none;display:inline-block;border-radius:6px;font-size:12px;background:var(--on);padding:2px 7px;color:var(--main2)}
+#gitWorkspace #info .gp-subject{font-size:21px;letter-spacing:0;line-height:1.38;margin:3px 0 11px}
+#info .gp-identity{gap:6px 11px;flex-wrap:wrap;line-height:20px;font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums}
+#info .gp-by{gap:5px;color:var(--ink);font-weight:500;min-width:0;overflow-wrap:anywhere}
+#info .gp-hash{font:12px/1.4 Consolas,monospace;border-radius:5px;padding:1px 5px;background:var(--side);user-select:all}
+#info .gp-description,#info .gp-parent{font-size:14px;line-height:1.66;color:var(--ink);margin:14px 0}
+#info .gp-parent,#info .gp-empty-files{font-size:13px;color:var(--soft)}
+#info p.gp-moved{font-size:13px;line-height:1.6;margin-top:14px;color:var(--warn);background:color-mix(in srgb,var(--warn) 7%,var(--panel));border-radius:8px;padding:10px}
+#info .gp-ops{border:1px solid var(--line);border-radius:10px;margin:18px 0 20px;background:var(--bg);user-select:none}
+#info .gp-ops summary{padding:10px 12px;cursor:pointer;list-style:none;font-size:14px;font-weight:550;border-radius:10px}
+#info .gp-ops summary:hover{background:var(--hover)}
+#info .gp-ops summary small{font-size:12px;color:var(--soft);font-weight:400}
+#info .gp-ops summary .gp-icon{width:15px;height:15px;margin-left:auto;color:var(--soft)}
+#info .gp-ops[open] summary .gp-icon{transform:rotate(180deg)}
+#info .gp-ops .acts{border:0;margin:0;padding:0 10px 10px}
+#info .gp-ops .btn:not(.go){background:var(--panel)}
+#info .gp-file-head{font-size:14px;font-weight:600;margin:18px 0 7px}
+#info .gp-file-head span{font-size:12px;font-weight:500;border-radius:6px;padding:1px 6px;background:var(--side);color:var(--soft)}
+#info ul.gp-files{margin:0}
+#info .gp-files li{border:none;padding:0}
+#info .gp-files .link{border-radius:7px;padding:8px 5px;display:flex;align-items:baseline;width:100%;text-align:left;gap:10px;font:13px/1.5 var(--font);color:var(--ink);text-decoration:none}
+#info .gp-files .link:hover{background:var(--hover)}
+#info .gp-files .link span{min-width:0;overflow-wrap:anywhere;white-space:normal}
+#info .gp-files .link b{font-size:12px;flex:none;margin:0;color:var(--soft);background:var(--side);padding:1px 6px;border-radius:5px}
+#info .gp-files .link .gp-added{color:var(--ok);background:color-mix(in srgb,var(--ok) 9%,var(--panel))}
+#info .gp-files .link .gp-deleted{color:#a53628;background:#fce9e6}
+#info .gp-files .link:after{content:"";border:solid var(--soft);border-width:1px 1px 0 0;transform:rotate(45deg);flex:none;width:6px;height:6px;align-self:center;margin:0 6px 0 auto}
+#gitWorkspace #info #x{top:16px;right:11px}
+@container gitPane (max-width:850px){
+  #gitWorkspace #info{--gp-inset:16px;padding:var(--gp-inset)}
+  #gitWorkspace #info .gp-subject{font-size:19px}
+  #gitWorkspace #info #x{top:12px}
+}
+#gitWorkspace #info .gp-kicker #x{right:-5px;top:calc(var(--gp-inset) - 5px)}
+#gitWorkspace #info .gp-files .link{scroll-margin-top:64px}

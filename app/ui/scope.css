@@ -1,0 +1,29 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#fcfbf8;color:#282521;font:15px/1.65 "Segoe UI","Microsoft YaHei UI",sans-serif}
+main{max-width:760px;margin:auto;padding:clamp(28px,7vh,64px) 32px 28px}
+.brand,.actions,.position{display:flex;align-items:center;gap:12px}
+.brand{font-weight:600;font-size:16px}
+.brand svg,.offline{color:#a13c19}
+h1{margin:24px 0 6px;font-size:28px;line-height:1.4}
+h2{font-size:15px;margin:20px 0 8px}
+p{margin:0;color:#59544e}
+ul{list-style:none;border:1px solid #e5dfd7;border-radius:12px;margin:0 0 12px;padding:0 16px;background:#fff;max-height:clamp(108px,26vh,288px);overflow:auto}
+li{padding:12px 0;overflow-wrap:anywhere}
+li+li{border-top:1px solid #eee8e2}
+.position{justify-content:space-between}
+.position span{font-size:13px;flex:none}
+.online{color:#416344}
+.location,footer{font-size:13px;color:#6e675f}
+.explain,.scope-status{font-size:14px}
+.scope-status:not(:empty){margin-top:16px;overflow-wrap:anywhere}
+.scope-status.error{color:#96340f}
+button{line-height:1.4;font-family:inherit;font-weight:600;font-size:14px;cursor:pointer;border-radius:9px;background:#fff;color:#37312c;border:1px solid #d9d4ce;padding:10px 16px}
+button.primary{background:#ae4019;border-color:#ae4019;color:white}
+button.primary:hover{background:#973411}
+button:hover{background:#f5f1eb}
+button:disabled{cursor:wait;opacity:.62}
+:focus-visible{outline:3px solid #b64920;outline-offset:3px}
+.actions:not([hidden]){margin-top:22px}
+footer{margin-top:22px;border-top:1px solid #e6e1dc;padding-top:15px}
+@media(max-height:650px){main{padding-top:24px}h1{margin-top:15px;font-size:25px}h2,.actions:not([hidden]),footer{margin-top:14px}}

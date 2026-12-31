@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>版本画布 · 核对项目范围</title>
+<link rel="stylesheet" href="scope.css">
+<script defer src="scope.js"></script>
+</head>
+<body>
+<main class="scope-recovery">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="M7 9v14M7 16c13 0 6-10 15-10M7 16c13 0 6 10 15 10"/>
+      <circle cx="7" cy="6" r="3"/><circle cx="7" cy="26" r="3"/><circle cx="25" cy="6" r="3"/><circle cx="25" cy="26" r="3"/>
+    </svg>
+    版本画布
+  </div>
+  <h1>需要核对项目范围</h1>
+  <p class="intro">范围清单无法读取，或与本机索引不一致。为避免把旧记录关联到同名目录，已暂停扫描、工具接入和 Git 操作。</p>
+  <section class="review" hidden>
+    <h2>上次登记的位置</h2>
+    <ul tabindex="0" aria-label="上次登记的位置"></ul>
+    <p class="explain"></p>
+  </section>
+  <div class="scope-status" role="status" aria-live="polite"></div>
+  <div class="actions">
+    <button type="button" class="scope-review primary">核对本机记录</button>
+    <button type="button" class="scope-confirm primary" hidden>确认恢复项目范围</button>
+  </div>
+  <footer>清单位于程序目录的「本机数据」文件夹，文件名为「项目范围.json」。</footer>
+</main>
+</body>
+</html>

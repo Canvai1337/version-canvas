@@ -1,0 +1,123 @@
+/* 一个窗口、一条固定侧栏。画布的三种视图只替换右侧内容。 */
+:root{--vc-width:clamp(196px,15.5vw,242px);--nav-gap:clamp(13px,1.7vw,26px)}
+#library{--vc-soft:color-mix(in srgb,var(--vc-fg) 6%,transparent);--vc-tint-text:color-mix(in srgb,var(--vc-accent) 86%,var(--vc-fg))}
+#library .lc-top{gap:12px}
+#library #lcRoute{font-size:13px;color:var(--vc-muted);flex:1}
+#library .vs-chrome{display:flex;align-items:center;gap:3px}
+#library .vs-chrome .lc-btn{color:var(--vc-muted);width:28px;height:28px}
+#library .vs-chrome .lc-btn:disabled{opacity:.25}
+#library .vs-chrome .lc-icon{width:16px;height:16px}
+#library .lc-logo{font-size:16px}
+#library .ws-top .vs-tree{gap:7px;color:var(--vc-muted);max-width:min(24vw,250px);flex:none}
+#library .vs-tree svg{width:15px;height:15px}
+.ws-tree-list{display:flex;flex-direction:column;gap:6px;padding:6px 0}
+#library .ws-tree-list .ws-tree-choice{display:flex;flex-direction:column;align-items:stretch;white-space:normal;text-align:left;gap:6px;padding:12px;border-radius:10px}
+#library .ws-tree-choice[aria-current=true]{background:var(--vc-tint);border-color:color-mix(in srgb,var(--vc-accent) 35%,var(--vc-line))}
+.ws-tree-meta{display:flex;align-items:baseline;justify-content:space-between;gap:14px}
+.ws-tree-meta strong{overflow-wrap:anywhere;font-size:14px}
+.ws-tree-meta small{flex:none;font-size:12px;color:var(--vc-accent)}
+.ws-tree-choice:disabled small{color:var(--vc-muted)}
+.ws-tree-choice>span{font-size:12px;color:var(--vc-muted);overflow-wrap:anywhere}
+#library #lcNav{padding:0;gap:0;overflow:hidden}
+#lcNav .vs-scroll{flex:1 1 auto;overflow:auto;overscroll-behavior:contain;padding:18px 12px;scrollbar-width:thin;min-height:0}
+#lcNav .vs-footer{margin-top:auto;padding:10px 12px 14px;flex:none;border-top:1px solid var(--vc-line)}
+#lcNav .vs-footer kbd{margin-left:auto;font:12px var(--font);border:none;box-shadow:none;background:none;color:var(--vc-muted)}
+#lcNav .vs-primary{display:flex;flex-direction:column;position:relative;isolation:isolate;gap:3px}
+#lcNav .vs-active{position:absolute;top:0;left:0;right:0;border-radius:9px;background:var(--vc-tint);opacity:0;pointer-events:none;transition:transform .27s var(--vc-ease),opacity .15s;z-index:-1}
+#lcNav .vs-selected .vs-active{opacity:1}
+#lcNav .vs-primary .vs-link{min-height:40px;font-size:14px;gap:12px}
+#lcNav .vs-primary .vs-link[aria-current=true]{background:transparent;color:var(--vc-tint-text)}
+#lcNav .vs-primary .vs-link[aria-current=true] .lc-icon{stroke-width:1.95}
+#lcNav .vs-group{position:relative;margin-top:18px}
+#lcNav .vs-group+.vs-group{margin-top:5px}
+#lcNav .vs-group:before{content:'';display:block;position:relative;top:-4px;border-top:1px solid var(--vc-line);margin:0 9px 7px}
+#lcNav .vs-group+.vs-group:before{display:none}
+#lcNav .vs-group-title{position:relative;border:0;background:none;display:flex;width:100%;justify-content:flex-start;align-items:center;gap:10px;color:var(--vc-muted);padding:5px 11px;min-height:33px;font-size:13px}
+#lcNav .vs-group-title:hover{background:var(--vc-soft);color:var(--vc-fg)}
+#lcNav .vs-group-title svg{margin-left:auto;width:15px;height:15px;order:2;transform:rotate(-90deg);transition:transform .23s var(--vc-ease)}
+#lcNav .vs-group-title[aria-expanded=true] svg{transform:rotate(0)}
+.vs-collapse{display:grid;grid-template-rows:0fr;transition:grid-template-rows .23s var(--vc-ease),opacity .18s;opacity:0}
+.vs-expanded>.vs-collapse{grid-template-rows:1fr;opacity:1}
+#lcNav .vs-items{overflow:hidden;min-height:0;display:flex;flex-direction:column;gap:2px}
+#lcNav .vs-items .lc-navbtn{flex-shrink:0;min-height:35px;font-size:13.5px;padding:6px 10px 6px 15px;color:color-mix(in srgb,var(--vc-fg) 86%,var(--vc-muted))}
+#lcNav .vs-items .lc-icon{width:16px;height:16px;color:var(--vc-muted)}
+#lcNav .vs-items .lc-navbtn[aria-current=true]{background:var(--vc-soft);color:var(--vc-fg);font-weight:600}
+#lcNav .vs-items .lc-navbtn[aria-current=true] svg{color:var(--vc-accent)}
+#lcNav .vs-project-link[aria-current=true]:after{content:'';background:var(--vc-accent);width:5px;height:5px;border-radius:50%;margin-left:auto;flex:none}
+#lcNav .vs-group:has(.vs-items [aria-current=true]):not(.vs-expanded) .vs-group-title{color:var(--vc-accent);font-weight:600}
+#lcNav .vs-items .lc-navbtn:first-child{margin-top:3px}
+#lcNav .vs-items .lc-navbtn:last-child{margin-bottom:8px}
+#library .vs-link:active,#library .vs-project-link:active{transform:scale(.98)}
+#projectHead{z-index:12;flex-shrink:0;display:flex;align-items:center;min-width:0;padding:18px var(--nav-gap) 16px;gap:16px;position:relative;background:var(--vc-bg);border-bottom:1px solid var(--vc-line);user-select:none}
+#library .vs-project{position:relative;flex:1;min-width:0}
+#library .vs-name{background:none;border:none;padding:3px 7px;font-size:clamp(20px,1.7vw,26px);font-weight:650;line-height:1.3;letter-spacing:.005em;border-radius:7px}
+#library .vs-name svg{width:16px;height:16px;flex:none;color:var(--vc-muted);transition:transform .18s}
+#library .vs-name[aria-expanded=true] svg{transform:rotate(-180deg)}
+#library .vs-name:hover,#library .vs-name[aria-expanded=true],#library .vs-project-actions button[aria-expanded=true]{background:var(--vc-soft)}
+.vs-modes{display:flex;align-items:stretch;background:#f0eeea;border-radius:11px;box-shadow:inset 0 0 0 1px #756c6012;position:relative;padding:3px;flex:none;isolation:isolate}
+.vs-pointer{position:absolute;inset:3px auto 3px 3px;width:calc((100% - 6px)/var(--steps,3));border-radius:8px;background:var(--vc-panel);box-shadow:0 1px 4px #2c211214,0 0 0 1px #40311f09;transition:transform .29s cubic-bezier(.21,.86,.31,1.06);z-index:-1;pointer-events:none}
+#library .vs-modes .vs-tab{background:none;border:0;gap:7px;border-radius:8px;font-size:13.5px;line-height:1.45;min-height:32px;width:clamp(104px,8.7vw,127px);padding:4px 6px;color:var(--vc-muted);transition:color .17s}
+#library .vs-modes .vs-tab:hover{color:var(--vc-fg)}
+#library .vs-modes .vs-tab[aria-pressed=true]{font-weight:600;color:var(--vc-fg)}
+#library .vs-tab .lc-icon{width:15px;height:15px}
+#library .vs-tab[aria-pressed=true] .lc-icon{color:var(--vc-accent)}
+.vs-project-actions{display:flex;position:relative;align-items:center;gap:4px;padding-left:12px;border-left:1px solid var(--vc-line)}
+#library .vs-project-actions .lc-ib{width:31px;color:var(--vc-muted)}
+#library .vs-project-actions>.lc-ib:last-of-type svg{stroke-width:3.5}
+.vs-popup{position:absolute;top:calc(100% + 7px);background:var(--vc-panel);border-radius:13px;box-shadow:var(--vc-shadow);border:1px solid var(--vc-line);padding:6px;z-index:15}
+#library .vs-popup .lc-btn{width:100%;justify-content:flex-start;padding:8px 12px;gap:11px;background:none;border:0}
+#library .vs-popup .lc-btn:hover{background:var(--vc-side)}
+#library .vs-popup .lc-icon{color:var(--vc-muted);width:16px;height:16px}
+.vs-actions{width:206px;right:0}
+.vs-project-menu{width:min(326px,55vw);left:0}
+.vs-project-menu input{padding:9px 12px;background:var(--vc-bg);border:1px solid var(--vc-line);border-radius:8px;width:calc(100% - 6px);margin:3px;font:inherit;color:inherit}
+.vs-proj-list{margin-top:4px;overflow:auto;max-height:min(48vh,412px)}
+#library .vs-pick small{max-width:48%;font-size:12px;color:var(--vc-muted);margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#library .vs-proj-list .vs-pick[aria-current=true]{color:var(--vc-accent);font-weight:600}
+#library .vs-proj-list .vs-pick[aria-current=true] .lc-icon{color:var(--vc-accent)}
+#library .vs-proj-list .vs-pick[aria-selected=true]{background:var(--vc-tint)}
+#library .vs-proj-list .vs-place{direction:rtl;text-align:left;unicode-bidi:isolate}
+.vs-hint{font-size:13px;padding:15px;color:var(--vc-muted);text-align:center}
+#lcPage{overflow:hidden;isolation:isolate}
+#lcPage>#gitWorkspace{padding-top:7px}
+#lcPage .rt-find{top:10px}
+#lcPage .rt-work{min-height:0}
+#lcPage #activity{flex:1 1 0;min-width:0;min-height:0}
+#library #stage svg,#library #stage svg *{pointer-events:revert}
+#library #gitWorkspace #world .node,#library #gitWorkspace #world .seg{pointer-events:all}
+#library #gitWorkspace #stage .wire{pointer-events:none}
+#library #gitWorkspace .gp-popup{z-index:11}
+#library #lcPage .rt-drawer{border-top:0}
+#library #lcPage #studioHost,#library #lcPage #gitWorkspace{isolation:isolate}
+#library #lcNav .vs-primary small{font-size:12px;padding:1px 6px;background:color-mix(in srgb,var(--vc-fg) 7%,transparent);border-radius:7px}
+#library #lcNav .vs-link[aria-current=true] small{background:var(--vc-panel)}
+@media(max-width:1070px){
+  #projectHead{gap:9px;padding:15px 17px}
+  #library .vs-modes .vs-tab{width:94px;font-size:13px;gap:5px}
+  .vs-project-actions{gap:0;padding-left:7px}
+}
+html[data-density=compact] #projectHead{padding-block:9px}
+html[data-density=compact] #lcNav .vs-scroll{padding-top:10px}
+html[data-density=compact] #lcNav .vs-primary .vs-link{min-height:34px}
+html[data-density=compact] #lcNav .vs-items .lc-navbtn{min-height:30px;margin-bottom:1px}
+@media(max-height:695px){#projectHead{padding-block:10px}#lcNav .vs-scroll{padding-block:9px}#lcNav .vs-group{margin-top:12px}}
+html[data-motion=full] .vs-popup{animation:vcModal .18s var(--vc-ease)}
+html[data-motion=full] .vs-items .lc-navbtn{transition:color .17s,background-color .17s,transform .22s var(--vc-ease)}
+html[data-motion=full] .vs-group:not(.vs-expanded) .vs-items .lc-navbtn{transform:translateY(-6px)}
+
+
+#projectHead .vs-project-actions{width:79px;justify-content:flex-end;flex-shrink:0}
+#gitTools #gpMore{width:auto;gap:5px;padding-inline:8px}
+#gitTools #gpMore span{font-size:13px}
+@container gitPane (max-width:925px){#gitTools #gpMore span{display:none}}
+@media(max-width:1070px){#projectHead .vs-project-actions{width:70px}}
+
+/* 紧凑缩放下优先展示版本名与所在分支，日期和枝尾说明在放大后恢复。 */
+#world.git-dense .ttl{font-size:18px}
+#world.git-dense :is(.flag,.num,.here){font-size:15px}
+#world.git-dense .pill{transform:scale(1.22);transform-origin:0 0}
+#world.git-dense :is(.tick,.day,.note:not(.here):not(.wn)){display:none}
+#world.git-dense .in{transform:scale(1.08)}
+#world.git-dense .node:hover .ttl{font-weight:600}
+#lcWin button.hov{background:var(--vc-tint)}
+#lcWin button:last-child.hov{background:#b52227;color:white}
