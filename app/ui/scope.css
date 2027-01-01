@@ -4,7 +4,7 @@ body{margin:0;background:#fcfbf8;color:#282521;font:15px/1.65 "Segoe UI","Micros
 main{max-width:760px;margin:auto;padding:clamp(28px,7vh,64px) 32px 28px}
 .brand,.actions,.position{display:flex;align-items:center;gap:12px}
 .brand{font-weight:600;font-size:16px}
-.brand svg,.offline{color:#a13c19}
+.offline{color:#a13c19}
 h1{margin:24px 0 6px;font-size:28px;line-height:1.4}
 h2{font-size:15px;margin:20px 0 8px}
 p{margin:0;color:#59544e}

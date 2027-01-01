@@ -121,8 +121,7 @@
 #preferences .pref-hotkey span{display:inline-flex;gap:4px}
 #preferences kbd{display:inline-block;min-width:26px;text-align:center;padding:3px 7px;border-radius:6px;border:1px solid var(--vc-line);background:var(--vc-panel);font-size:12px;color:var(--vc-fg)}
 #preferences .pref-about{display:flex;align-items:center;gap:18px;border-bottom:1px solid var(--vc-line);padding:10px 0 28px;margin-bottom:28px}
-#preferences .pref-brand{display:grid;place-items:center;width:56px;height:56px;border-radius:16px;background:var(--vc-accent);color:white}
-#preferences .pref-brand .pref-icon{width:31px;height:31px}
+#preferences .pref-brand{display:block;flex:none;width:56px;height:56px}
 #library #preferences .pref-product strong{font-size:19px}
 #preferences .pref-version{user-select:text}
 #preferences .pref-about .pref-link{margin-left:auto}

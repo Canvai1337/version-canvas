@@ -644,7 +644,7 @@ impl Library {
             }
             "preferences" => {
                 let mut prefs = json!({});
-                for k in ["favorite", "archived", "experiment", "pin"] {
+                for k in ["favorite", "archived", "experiment", "pin", "standalone"] {
                     prefs[k] = json!(q[k].as_bool().unwrap_or(false))
                 }
                 for k in ["current", "cover"] {

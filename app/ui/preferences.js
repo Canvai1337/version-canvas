@@ -38,7 +38,6 @@ const canvasSettings=(()=>{
     about:'M3 12a9 9 0 1 1 18 0 9 9 0 0 1-18 0ZM12 11v5M12 8h.1',
     search:'M3.5 10.5a7 7 0 1 1 14 0 7 7 0 0 1-14 0ZM16 16l5 5',
     close:'M6 6l12 12M18 6 6 18',
-    brand:'M7 7.5v9M7 15c0-5 10-1 10-5.5M4.5 5a2.5 2.5 0 1 1 5 0 2.5 2.5 0 1 1-5 0M4.5 19a2.5 2.5 0 1 1 5 0 2.5 2.5 0 1 1-5 0M14.5 7a2.5 2.5 0 1 1 5 0 2.5 2.5 0 1 1-5 0',
 
     refresh:'M20 11a8 8 0 0 0-14-4L4 9m0-5v5h5M4 13a8 8 0 0 0 14 4l2-2m0 5v-5h-5',
     cog:'M9.5 4.8 10 2h4l.5 2.8 2 .9L19 4.3 21.7 8l-2.1 2 .3 2.4 2.1 1.7-1.7 4-2.8-.8-2 1.5L15 22H9l-.5-3.2-2-1.5-2.8.8-1.7-4 2.1-1.7.3-2.4-2.1-2L5 4.3l2.5 1.4ZM15.2 12a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 1 1 6.4 0',
@@ -190,7 +189,7 @@ const canvasSettings=(()=>{
       }
     }else if(active==='about'){
       const about=el(pane,'div','pref-about');
-      icon(el(about,'div','pref-brand'),'brand');
+      const logo=el(about,'img','pref-brand');logo.src='brand.svg';logo.alt='';logo.draggable=false;
       const text=el(about,'div','pref-product');
       el(text,'strong','','版本画布');
       const edition=window.canvasOfficial?'正式渠道':window.canvasPortable?'空库预览':'独立开发版';

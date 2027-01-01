@@ -393,6 +393,7 @@ impl Ledger {
                     )?;
                 }
                 tx.commit()?;
+                if code == "UNCERTAIN" { pending_changed(); }
                 return Err(err.into());
             }
         };
@@ -414,6 +415,7 @@ impl Ledger {
                 e.to_string()
             }
         })?;
+        if matches!(a, "finish" | "start" | "save" | "fork") { pending_changed(); }
         Ok(v)
     }
 

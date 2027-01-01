@@ -141,3 +141,18 @@ html[data-motion=reduce] *,html[data-motion=reduce] *::before,html[data-motion=r
 #library .ws-list .ws-plain .lc-icon{width:21px;height:21px}
 .rt-root .rt-simple:not(.rt-step) .rt-caption{white-space:nowrap;text-overflow:ellipsis;display:block;overflow:hidden}
 @media (max-height:730px){.pref-row{padding-block:12px}}
+
+/* 子目录只在视图里收起，仍可从项目卡片、搜索和筛选打开。 */
+#library .ws-card .ws-children{position:absolute;left:10px;top:10px;padding:4px 9px;gap:5px;font-size:12px;font-weight:500;border:1px solid var(--vc-line);border-radius:7px;background:var(--vc-panel);color:var(--vc-fg);min-height:28px}
+#library .ws-card .ws-children .lc-icon{width:14px;height:14px}
+#library .ws-list .ws-children{left:auto;right:49px;top:calc(50% - 14px)}
+#library .ws-list .ws-card:has(.ws-children) .ws-date{visibility:hidden}
+#library .ws-card .ws-children:hover,#library .ws-independent:hover{background:var(--vc-tint);color:var(--vc-accent)}
+#library .ws-child-copy{color:var(--vc-muted);font-size:14px;line-height:1.6;margin:0 0 15px}
+#library .ws-child-search{width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--vc-line);font:inherit;background:var(--vc-bg);color:inherit;margin-bottom:10px}
+.ws-child-row{display:flex;align-items:center;gap:10px;padding-block:7px}
+.ws-child-row+.ws-child-row{border-top:1px solid var(--vc-line)}
+#library .ws-child-link{display:block;min-width:0;flex:1;text-align:left;padding:9px}
+.ws-child-text strong,.ws-child-text small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws-child-text small{font-size:12px;color:var(--vc-muted);margin-top:5px;direction:rtl;text-align:left;unicode-bidi:plaintext}
+#library .ws-independent{flex:none;font-size:13px;background:var(--vc-side);color:var(--vc-fg);padding:7px 10px}

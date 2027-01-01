@@ -4,7 +4,7 @@ function createWorkspaceNav({nav,page,ico,btn,ib,box,select,go,chooseMode,goBack
   const header=$('projectHead'),chrome=$('lcWin'),route=$('lcRoute');
   const views=['route','gallery','git'];
   const labels={canvas:'画布',library:'项目库',tasks:'任务与存档',pending:'待确认',lab:'试验区',dot:'Dot 管理中心',
-    timeline:'时间线',handoff:'交接与统计',scan:'发现与整理',review:'核对归属',shared:'共享素材',log:'整理记录',hidden:'已忽略项目',
+    timeline:'时间线',handoff:'交接与统计',scan:'发现与整理',review:'目录关联',insights:'整理线索',shared:'共享素材',log:'整理记录',hidden:'已忽略项目',
     protect:'备份与恢复',settings:'设置'};
   const read=(k,v)=>{try{return JSON.parse(localStorage.getItem('nav.'+k))??v}catch{return v}};
   const save=(k,v)=>{try{localStorage.setItem('nav.'+k,JSON.stringify(v))}catch{}};
@@ -42,7 +42,7 @@ function createWorkspaceNav({nav,page,ico,btn,ib,box,select,go,chooseMode,goBack
   }
   const fav=group('common','常用项目',true);
   const manage=group('organize','项目整理',false);
-  for(const [id,key] of [['scan','scan'],['review','check'],['lab','flask'],['shared','share'],['hidden','hidden'],['log','paper']])entry(manage.body,id,key,'organize');
+  for(const [id,key] of [['scan','scan'],['insights','check'],['lab','flask'],['shared','share'],['hidden','hidden'],['log','paper']])entry(manage.body,id,key,'organize');
   const flow=group('flow','管家与记录',false);
   for(const [id,key] of [['dot','dot'],['timeline','clock'],['handoff','handoff'],['protect','shield']])entry(flow.body,id,key,'flow');
   const foot=box(nav,'vs-footer');
@@ -98,7 +98,7 @@ function createWorkspaceNav({nav,page,ico,btn,ib,box,select,go,chooseMode,goBack
     const q=entryField.value.trim().toLowerCase();
     const names=new Map();
     for(const p of projects)names.set(p.name,(names.get(p.name)||0)+1);
-    const rows=projects.filter(p=>[p.name,p.kind,...p.locations].join(' ').toLowerCase().includes(q));
+    const rows=projects.filter(p=>(q||!p.foldedInto||p.id===current?.id)&&[p.name,p.kind,...p.locations].join(' ').toLowerCase().includes(q));
     for(const [i,p] of rows.entries()){
       const b=btn(list,p.name,()=>{
         hide();projBtn.focus({preventScroll:true});

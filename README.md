@@ -1,10 +1,18 @@
-# 版本画布 · V0.1
+# 版本画布 · V0.1.1
 
 在一张横向画布上查看本地项目。沿主线和分支找回一次修改，打开当时的文件，比较两份文稿，或查清一项任务存到了哪个工作树。
 
-**[下载 Windows x64 便携版](https://github.com/Canvai1337/version-canvas/releases/latest/download/version-canvas-g2-stable-v0.1.0-windows-x64.zip)** · [发布说明与校验文件](https://github.com/Canvai1337/version-canvas/releases/latest) · [反馈问题](https://github.com/Canvai1337/version-canvas/issues/new/choose)
+**[下载 Windows x64 便携版](https://github.com/Canvai1337/version-canvas/releases/latest/download/version-canvas-g2-stable-v0.1.1-windows-x64.zip)** · [发布说明与校验文件](https://github.com/Canvai1337/version-canvas/releases/latest) · [反馈问题](https://github.com/Canvai1337/version-canvas/issues/new/choose)
 
 ![分支示意图。主线从初稿走到交付，支线从初稿分出并带着两次修改合回。](docs/timeline.svg)
+
+## V0.1.1 更新
+
+- **自动整理项目库。** 仓库下的普通子目录默认收起，点项目卡片的「子目录」即可展开。也可以直接搜索，或选择「单独显示」。原文件位置不变。
+- **减少待确认。** 同名文件夹默认分开，版本线索和普通工具建议留在「项目整理 → 整理线索」。明确提问、未存稿变动、写入结果不明和副本校验失败才会提醒。
+- **看清要处理的项目。** 提示里显示位置和任务名称，同一工作树内同一任务的相关文件归成一条。
+
+从 V0.1 升级时，请先保存手头的修改，从托盘退出版本画布，备份旧程序和旁边的「本机数据」。将新版解压到新文件夹，核对后只替换原安装目录里的 `version-canvas.exe`，保留原有数据目录。重开后到「设置 → 关于」核对版本号。
 
 ## 第一次使用
 
@@ -16,7 +24,7 @@
 在下载目录用 PowerShell 核对 ZIP 的 SHA-256，把输出与校验文件中的值逐字比较。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\version-canvas-g2-stable-v0.1.0-windows-x64.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\version-canvas-g2-stable-v0.1.1-windows-x64.zip
 ```
 
 ## 在画布上工作
@@ -38,8 +46,8 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\version-canvas-g2-stable-v0.1.0-wi
 - 可从旧便携版 1.6.3 至 1.6.5 导入扫描范围。先预览再确认，旧程序与原件保留，旧版的自动备份权限不会直接沿用。
 - 首次连接默认采用 B 模式，任务只生成存档建议。开启 C 模式前核对仓库、工作树和权限。避免让多个工具同时自动写入同一工作树。
 - 历史和工作文件分别恢复到新目录。历史备份限可完整读取的普通 SHA-1 仓库，单次最多 65,536 个对象、96 MiB 原始对象。暂存区状态可能需要重新整理。请独立备份重要原件、大型素材及 Git LFS 内容。
-- 版本画布无需登录 GitHub。软件更新默认定期查询公开发行信息，可在设置中改为手动检查。V0.1 的便携程序未签名，自动安装停用，请从发布页手动下载。校验值用于核对文件完整性。
-- [查看 V0.1 发布说明](docs/releases/v0.1.0.md)。反馈问题前请隐去本机路径、凭据、项目内容和个人信息。
+- 版本画布无需登录 GitHub。软件更新默认定期查询公开发行信息，可在设置中改为手动检查。V0.1.1 的便携程序未签名，自动安装停用，请从发布页手动下载。校验值用于核对文件完整性。
+- [V0.1.1 发布说明](docs/releases/v0.1.1.md) · [V0.1 发布说明](docs/releases/v0.1.0.md)。反馈问题前请隐去本机路径、凭据、项目内容和个人信息。
 
 ## 从源码构建
 

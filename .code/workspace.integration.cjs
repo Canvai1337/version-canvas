@@ -26,7 +26,7 @@ async function create(options={}){
   const task={id:'task-1',title:'仅在支线的任务',state:'done',archive:'saved',protection:'local',acceptance:'pending',ai:'Codex',branch,files:['记录.md'],saved:['记录.md'],commit:h2,base:h1};
   const stamp=Date.parse('2026-12-29T00:00:00Z')/1000;
   const commits=[h1,h2].map((h,i)=>({h,p:i?[h1]:[],n:1,b:'',s:i?'支线新稿':'主线',d:new Date((stamp+i)*1000).toISOString(),ai:['codex'],f:[['A','记录.md']]}));
-  const issues=Array.from({length:options.issues||0},(_,i)=>({code:'PARTIAL',path:i+'.md',task:task.id,reason:'部分存档'}));
+  const issues=Array.from({length:options.issues||0},(_,i)=>({code:'CONTENT_CHANGED',needsChoice:true,path:i+'.md',task:task.id,reason:'部分存档'}));
   const status=p=>({tasks:p===tree?[task]:[],mode:'B',paused:false,dirty:[],checked:stamp,alerts:p===tree?issues:[],events:[],decisions:[],branch:p===tree?branch:'main',head:p===tree?h2:h1,worktree:p.split('\\').pop()});
   const records=[{id:'old',source:'suggestion',state:'resolved',note:'已解决',updated:stamp},{id:'new',source:'suggestion',state:'open',note:'仍需核对',updated:stamp}];
   const seed={path:base,name:'星屿便签',head:'main',main:'main',branches:{main:h1,[branch]:h2},commits,flags:[],points:[],dirty:0,head_sha:h1};
@@ -76,7 +76,7 @@ test('首屏盘点很慢时仍能先打开更新页，盘点结束后不抢回�
   gate.resolve();await sleep();await sleep();
   assert.ok(!by('preferences').hidden);
   assert.equal(d.querySelector('.pref-tab[aria-selected=true]').textContent,'软件更新');
-  assert.match(by('lcNav').textContent,/待确认1/);
+  assert.equal(by('lcNav').querySelector('[data-place=pending] small'),null);
   await click(/^关闭设置$/,by('preferences'));
   await click(/^画布/,by('lcNav'));assert.ok(!by('studioHost').hidden);
 });
@@ -121,7 +121,7 @@ test('首屏就绪前最后一次导航覆盖默认启动选择',async t=>{
 });
 test('首页和待确认共用工作区，设置覆盖当前页面，筛选与展示偏好生效',async t=>{
   const {dom,click,by,button,d,w,run}=await create();t.after(()=>dom.window.close());
-  const home=by('lcNav');assert.match(home.textContent,/待确认1/);
+  const home=by('lcNav');assert.equal(home.querySelector('[data-place=pending] small'),null);
   await click(/^设置/,home);const pref=by('preferences');assert.equal(pref.hidden,false);
   await click(/松绿/,pref);assert.equal(d.documentElement.dataset.accent,'pine');
   await click(/^项目与画布$/,pref);await click(/^常用项目$/,pref);
@@ -133,7 +133,10 @@ test('首页和待确认共用工作区，设置覆盖当前页面，筛选与�
   assert.equal(d.querySelector('dialog[open]'),pref);
   await click(/^关闭设置$/,pref);
   await click(/^待确认/,home);
-  assert.match(home.textContent,/待确认1/);assert.match(by('studioHost').textContent,/仍需核对/);
+  assert.equal(home.querySelector('[data-place=pending] small'),null);assert.match(by('studioHost').textContent,/没有需要你决定的事/);
+  assert.ok(!by('studioHost').textContent.includes('仍需核对'));
+  await click(/^整理线索$/,by('studioHost'));
+  assert.match(by('studioHost').textContent,/仍需核对/);
   assert.ok(!by('studioHost').textContent.includes('已解决'));
   assert.equal(button(/^设置/,home).isConnected,true);
   run('canvasSettings.open()');assert.equal(pref.hidden,false)
@@ -161,13 +164,13 @@ test('无效的本地偏好只回退至安全默认值',()=>{
 test('只拉取摘要放不下的提示，首页和时间线待办数相同，切回窗口时设置按钮不丢焦点',async t=>{
   const {dom,click,by,button,requests,w,run}=await create({issues:9,saved:JSON.stringify({startup:'library'})});t.after(()=>dom.window.close());
   const nav=by('lcNav');
-  assert.match(nav.textContent,/待确认10/);
+  assert.match(nav.textContent,/待确认1(?!\d)/);
   assert.deepEqual(requests.filter(r=>r.action==='status').map(r=>r.path),[tree]);
   const first=button(/^设置/,nav);first.focus();
   run('Date.now=()=>9000000000000');
   w.dispatchEvent(new w.Event('focus'));await sleep();assert.ok(first.isConnected);
   await click(/^时间线/,nav);
-  assert.match(nav.textContent,/待确认10/)
+  assert.match(nav.textContent,/待确认1(?!\d)/)
 });
 test('偏好可跨窗口恢复、快捷键能打开设置，不改变项目写入权限',async t=>{
   const first=await create();t.after(()=>first.dom.window.close());

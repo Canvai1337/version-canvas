@@ -1,6 +1,6 @@
 {
-  "productName": "版本画布 V0.1",
-  "version": "0.1.0",
+  "productName": "版本画布 V0.1.1",
+  "version": "0.1.1",
   "identifier": "com.canvai.version-canvas.g2",
   "build": { "frontendDist": "ui" },
   "app": {

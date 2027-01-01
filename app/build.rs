@@ -1,7 +1,7 @@
 use std::env;
 
 // 公开发行元数据只跟随 Cargo 包版本。日常构建使用独立标识和内部构建号。
-const BUILD: u32 = 56;
+const BUILD: u32 = 57;
 fn main() {
     let official = cfg!(feature = "official");
     let lab = cfg!(feature = "lab");
@@ -32,7 +32,6 @@ fn main() {
         (_, false, true) => "local.version-canvas.g2.dev-test",
         _ => "local.version-canvas.g2.dev",
     };
-    // 对外名称为 V0.1，程序版本和更新比较使用完整三段版本号。
     let display = if version == "0.1.0" { "0.1" } else { &version };
     let title = if official {
         format!("版本画布 V{display}")

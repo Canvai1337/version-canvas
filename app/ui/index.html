@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>版本画布</title>
+<link rel="icon" href="brand.svg" type="image/svg+xml">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="activity.css">
 <link rel="stylesheet" href="library.css">
@@ -28,7 +29,7 @@
 <div class="box" id="menu" role="menu" hidden></div>
 <section id="library" aria-label="项目库">
   <div class="lc-top" data-tauri-drag-region>
-    <strong class="lc-logo" data-tauri-drag-region><svg class="lc-icon" viewBox="0 0 24 24"><circle cx="7" cy="5" r="2.5"/><circle cx="7" cy="19" r="2.5"/><circle cx="17" cy="7" r="2.5"/><path d="M7 7.5v9M7 15c0-5 10-1 10-5.5"/></svg>版本画布</strong>
+    <strong class="lc-logo" data-tauri-drag-region><img src="brand.svg" width="24" height="24" alt="" draggable="false">版本画布</strong>
     <span id="lcRoute" data-tauri-drag-region>我的项目</span>
     <div id="lcWin">
     <button id="wMin" aria-label="最小化"><svg viewBox="0 0 10 10"><path d="M0 5.5h10"/></svg></button>
@@ -106,6 +107,7 @@
 <script src="navigation.js"></script>
 <script src="places.js"></script>
 <script src="git-route.js"></script>
+<script src="organize.js"></script>
 <script src="studio.js"></script>
 <script src="library.js"></script>
 </body>

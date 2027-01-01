@@ -241,7 +241,8 @@ impl Catalog {
             members.entry(id.clone()).or_default().push(p.clone())
         }
         let mut projects = BTreeMap::new();
-        let mut families: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        // 名称只作检索线索。只在同一父目录和类型下查找唯一原名，不展开同名组合。
+        let mut families: BTreeMap<(String, String, String), Vec<String>> = BTreeMap::new();
         let mut identical: BTreeMap<String, Vec<(String, String, u64)>> = BTreeMap::new();
         for (id, mut roots) in members {
             roots.sort_by_key(|v| {
@@ -306,10 +307,23 @@ impl Catalog {
                 "B"
             };
             projects.insert(id.clone(),json!({"id":id,"name":name,"kind":base["kind"],"level":level,"locations":roots,"count":count,"lastModifiedFile":latest,"latestMeaning":"仅按修改时间，非采用或验收依据","keywords":words,"modified":changed,"git":is_git,"ignored":ignored.contains(&id),"locked":locked.contains(&id),"missing":missing,"hasMissingRefs":holes||lost>0}));
-            if !ignored.contains(&id) && !missing {
-                let k = family(name);
-                if k.chars().count() >= 2 {
-                    families.entry(k).or_default().push(id)
+            if !ignored.contains(&id) && !locked.contains(&id) && !missing && !is_git
+                && !uncertain && !holes && roots.len() == 1
+            {
+                let Some((parent, _)) = roots[0].rsplit_once('/') else { continue };
+                let mut path = Some(parent);
+                let mut in_repo = false;
+                while let Some(dir) = path {
+                    if locations.get(dir).is_some_and(|p| p["gitMarker"] == true || p["git"].is_string()) {
+                        in_repo = true;
+                        break;
+                    }
+                    path = dir.rsplit_once('/').map(|(up, _)| up);
+                }
+                let key = family(name);
+                if !in_repo && key.chars().count() >= 2 {
+                    families.entry((parent.to_owned(), txt(base, "kind").to_owned(), key))
+                        .or_default().push(id)
                 }
             }
         }
@@ -322,32 +336,20 @@ impl Catalog {
             shared.push(json!({"projects":ids,"paths":rows.iter().map(|(_,p,_)|p).collect::<Vec<_>>(),"size":rows[0].2,"digest":hash}));
         }
         let mut suggestions = vec![];
-        // 一个同名系列可能产生数千种配对。按系列轮流取一组，不先展开全部组合。
-        let mut groups = families.values().filter(|ids| ids.len() > 1).map(|ids| {
-            ids.iter().enumerate()
-                .flat_map(move |(i, left)| ids[i+1..].iter().map(move |right| (left, right)))
-                .filter(|(left, right)| !rejected.contains(&pair(left, right)))
-        }).collect::<Vec<_>>();
         let mut truncated = false;
-        'groups: loop {
-            let before = suggestions.len();
-            for group in &mut groups {
-                if let Some((left, right)) = group.next() {
-                    if suggestions.len() == 300 {
-                        truncated = true;
-                        break 'groups;
-                    }
-                    let same = projects[left]["name"] == projects[right]["name"];
-                    let reason = if same {
-                        "目录同名，位置不同。请核实是否为两个独立项目。"
-                    } else {
-                        "名称含相同主题及版本线索，缺少共同仓库证明。"
-                    };
-                    suggestions.push(json!({"id":format!("{left}-{right}"),"left":left,"right":right,"reason":reason,"level":"B"}));
+        'groups: for ((_, _, key), ids) in families {
+            if ids.len() < 2 { continue }
+            let mut bases = ids.iter().filter(|id| txt(&projects[*id], "name").trim().to_lowercase() == key);
+            let Some(left) = bases.next() else { continue };
+            if bases.next().is_some() { continue }
+            for right in &ids {
+                if left == right || rejected.contains(&pair(left, right)) { continue }
+                if suggestions.len() == 300 {
+                    truncated = true;
+                    break 'groups;
                 }
-            }
-            if suggestions.len() == before {
-                break;
+                suggestions.push(json!({"id":format!("{left}-{right}"),"left":left,"right":right,
+                    "reason":"同一目录下有版本或副本标记，已分别保留。","level":"B"}));
             }
         }
         Self {

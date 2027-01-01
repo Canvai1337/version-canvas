@@ -21,7 +21,8 @@
 #library hr{border:0;border-top:1px solid var(--lc-line);margin:13px 7px}
 .lc-top{grid-column:1/3;display:flex;align-items:center;gap:23px;user-select:none;background:#f5f0e9;border-bottom:1px solid #ded6cc}
 .lc-logo{display:flex;align-items:center;gap:9px;font-size:17px;width:var(--lc-width);padding-left:21px;border-right:1px solid #d9cfc2}
-.lc-logo svg,.lc-safe svg{color:var(--lc-hot)}
+.lc-logo img{display:block;flex:none;pointer-events:none}
+.lc-safe svg{color:var(--lc-hot)}
 #lcRoute{font-size:13px;color:#655b51;white-space:pre}
 #lcWin{display:flex;margin-left:auto;align-self:stretch}
 #lcWin button{width:46px;display:grid;place-items:center;border:none;background:none;color:#39322d}

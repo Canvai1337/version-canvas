@@ -25,6 +25,14 @@ pub struct Ledger {
 fn now() -> i64 {
     (crate::safety::now() / 1000) as i64
 }
+// 本进程的变更序号供窗口复用原有的索引检查。只传数字，不携带提问、目录或文件内容。
+static PENDING_REVISION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+pub fn pending_revision() -> u64 {
+    PENDING_REVISION.load(std::sync::atomic::Ordering::Relaxed)
+}
+fn pending_changed() {
+    PENDING_REVISION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+}
 fn uid() -> String {
     Uuid::new_v4().to_string()
 }
@@ -97,6 +105,14 @@ fn clean(s: &str) -> Result<&str> {
         return Err("请填写简短说明，不要包含凭据、网址或本机路径。".into());
     }
     Ok(s.trim())
+}
+// 工具正常停止也会报告 ask。只有明确附带可展示的问题，才需要用户答复。
+fn update_question(t: &mut V, q: &V, state: &str) -> Result<()> {
+    t.as_object_mut().ok_or("任务记录损坏")?.remove("question");
+    if state == "ask" && q["hook"] != true && !strv(q, "question").trim().is_empty() {
+        t["question"] = json!(clean(strv(q, "question"))?);
+    }
+    Ok(())
 }
 fn scope(q: &V) -> Result<Vec<String>> {
     let mut out = vec![];
@@ -370,6 +386,7 @@ impl Ledger {
                         t["source"] = json!(source);
                         t.as_object_mut().ok_or("任务记录损坏")?.remove("progress");
                         t["updated"] = json!(now());
+                        update_question(&mut t, q, "run")?;
                         t["state"] = json!("run");
                         self.put(p, &t)?;
                         self.log(p, a, &format!("{ai} 继续本任务"), strv(&t, "id"))?;
@@ -415,6 +432,10 @@ impl Ledger {
                     return Err("未知任务状态".into());
                 }
                 if t["state"] == state {
+                    if state == "ask" && q["hook"] != true && !strv(q, "question").trim().is_empty() {
+                        update_question(&mut t, q, state)?;
+                        self.put(p, &t)?;
+                    }
                     return Ok(json!({"task":id,"existing":true}));
                 }
                 if !active(&&t) {
@@ -423,11 +444,13 @@ impl Ledger {
                 if state == "done" {
                     t["progress"] = json!(100);
                 }
+                update_question(&mut t, q, state)?;
                 t["state"] = json!(state);
                 t["updated"] = json!(now());
                 let mut result = match state {
                     "done" => "已完成，等待核对",
-                    "ask" => "等待确认",
+                    "ask" if t["question"].is_string() => "等待答复",
+                    "ask" => "等待继续",
                     "error" => "出错，保留现场",
                     "run" => "继续任务",
                     _ => "中断，保留现场",
@@ -772,6 +795,7 @@ mod tests {
         l.b = Ledger::open(l.b.root.clone(), &l._d.0.join("state.sqlite3")).unwrap();
         let audit = l.ui(json!({"action":"reconcile"}));
         assert_eq!(audit["items"][0]["state"], "verified");
+        assert_eq!(l.ui(json!({"action":"status"}))["uncertain"], json!([]));
         assert_eq!(audit["items"][0]["commit"], rev);
         assert!(l.send(q, true).unwrap_err().contains("UNCERTAIN"));
         assert_eq!(gitops::line(&l.p, &["rev-list", "--count", "HEAD"]), "3");
@@ -785,6 +809,43 @@ mod tests {
             l.ui(json!({"action":"reconcile"}))["items"][0]["state"],
             "unknown"
         );
+        let full = l.ui(json!({"action":"status"}));
+        let batch = l.ui(json!({"action":"batch","paths":[l.p],"queue":true}));
+        assert_eq!(full["uncertain"][0]["code"], "UNCERTAIN");
+        assert_eq!(full["uncertain"],batch["items"][0]["uncertain"]);
+    }
+    #[test]
+    fn 只有明确提问才进入待确认_工具停止与继续不算待办() {
+        let l = Lab::new();
+        let id = l.begin();
+        let batch = json!({"action":"batch","paths":[l.p],"queue":true});
+        let read = || l.ui(batch.clone())["items"][0]["waiting"].clone();
+        l.ui(json!({"action":"finish","task":id,"state":"ask","hook":true}));
+        assert_eq!(read(),json!([]));
+        l.ui(json!({"action":"finish","task":id,"state":"ask","question":"用长版还是短版？"}));
+        assert_eq!(read()[0]["question"], "用长版还是短版？");
+        let full = l.ui(json!({"action":"status"}));
+        assert_eq!(full["waiting"],read());
+        assert!(l.send(batch.clone(),false).unwrap()["items"][0].get("waiting").is_none());
+        assert!(l.send(json!({"action":"status"}),false).unwrap()["tasks"][0].get("question").is_none());
+        l.ui(json!({"action":"progress","task":id,"state":"run","progress":60}));
+        assert_eq!(read(),json!([]));
+        assert!(l.send(json!({"action":"progress","task":id,"state":"ask","progress":62,"question":"password=example"}),true).is_err());
+        assert_eq!(read(),json!([]));
+    }
+    #[test]
+    fn 完成后变动由摘要和详情给出相同依据() {
+        let l=Lab::new();
+        l.allow();
+        let (id,_)=l.ready();
+        fs::write(l.p.join("出门.md"),"后来又修改").unwrap();
+        let batch=l.ui(json!({"action":"batch","paths":[l.p],"queue":true,"fresh":true}));
+        let full=l.ui(json!({"action":"status"}));
+        let item=&batch["items"][0]["alerts"][0];
+        assert_eq!(item["task"],id);
+        assert_eq!(item["needsChoice"],true);
+        assert_eq!(item["taskTitle"],"补全出行提示");
+        assert_eq!(item,&full["alerts"][0]);
     }
     #[test]
     fn 进度不代替完成工具不能验收() {

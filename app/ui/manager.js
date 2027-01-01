@@ -73,37 +73,60 @@ const {createManager,managerPending}=(()=>{
   }
   function collect(data={}){
     const items=new Map();
-    function add(key,project,title,reason,label,action,priority,evidence){
+    function add(key,project,title,reason,label,action,priority,evidence,decision=false){
       if(project?.ignored||items.has(key))return;
-      items.set(key,{key,project,title,reason,label,action,priority,evidence});
+      items.set(key,{key,project,title,reason,label,action,priority,evidence,decision});
     }
+    const backupById=new Map();
+    for(const b of rows(data.backups))for(const id of [b.id,b.project])if(id&&!backupById.has(id))backupById.set(id,b);
     for(const p of rows(data.projects)){
       if(p.ignored)continue;
-      const backup=rows(data.backups).find(b=>b.id===p.id||b.project===p.id);
-      const state=backup?.state;
-      if(p.missing){
-        add('location/'+p.id,p,'核对项目位置','位置离线或未能读取。请先核实目录，原记录仍然保留。','查看位置','archive',0,p);
-      }else if(state==='damaged'){
-        add('risk/'+p.id,p,'副本校验异常','最新副本未通过校验，请核对其他版本。','查看备份','protect',0,backup);
+      const backup=backupById.get(p.id),state=backup?.state;
+      if(p.missing)add('location/'+p.id,p,'项目位置暂不可用','先保留原记录。目录恢复后可重新检查。','查看位置','archive',1,p);
+      if(state==='damaged'){
+        add('risk/'+p.id,p,'选择可用的恢复副本','最近的副本未通过校验。请查看其他副本，再决定从哪一份恢复。','查看备份','protect',0,backup,true);
       }else if(p.hasMissingRefs||state==='partial'||backup?.issues>0){
-        add('risk/'+p.id,p,'核对工程依赖',backup?.issues?('上次备份仍有 '+backup.issues+' 项需复核，请查看缺件和未解析的引用。'):'发现缺件或未核实的引用。请查看源文件和依赖清单。','查看清单','protect',1,backup||p);
+        add('risk/'+p.id,p,'工程依赖记录',backup?.issues?('备份中有 '+backup.issues+' 项未完整保护。'):'发现缺件或未核实的引用，原有记录已保留。','查看清单','protect',1,backup||p);
       }else if(p.protectedText&&!['verified','restored','stored'].includes(state)&&/未完整|尚无完整|未备份|无独立|未做独立|未独立|需要备份|部分保护/.test(p.protectedText)){
-        add('risk/'+p.id,p,'核对备份范围',p.protectedText,'查看清单','protect',2,p);
-      }
-      if(['待确认','待选择','待验收'].includes(p.status)){
-        add('choice/'+p.id,p,'确认当前方向',currentNode(p)?.title||p.status,'查看方案','route',5,p);
+        add('risk/'+p.id,p,'备份范围',p.protectedText,'查看清单','protect',2,p);
       }
     }
-    for(const e of rows(data.alerts)){
-      if(!['PARTIAL','CONTENT_CHANGED','UNCERTAIN'].includes(e.code))continue;
+    // 只有阻塞中的请求、尚未存档却变动的完成稿及真实的等待答复才升为待确认。
+    // 路径使用完整工作树名。同一任务内多份文件只对应一次选择，证据保留到详情。
+    const scope=(e,id)=>JSON.stringify([e.project,e.worktreePath||e.worktree||'',id]);
+    const unresolved=new Set(),groups=new Map();
+    for(const e of [...rows(data.uncertain),...rows(data.alerts).filter(a=>a.code==='UNCERTAIN')]){
       const p=toProject(data,e.project);
-      add(['task',e.code,e.task,e.worktree,e.path].join('/'),p,({PARTIAL:'核对未存余稿',CONTENT_CHANGED:'复核完成后的修改',UNCERTAIN:'核对中断的请求'})[e.code],
-        [e.path,e.reason].filter(Boolean).join(' · '),'查看任务','tasks',e.code==='PARTIAL'?3:1,e);
+      if(!p||p.ignored)continue;
+      const files=unique([...rows(e.files),e.path]);
+      const key='interrupted/'+scope(e,[e.requestId||'',e.task||'',e.action||'',files]);
+      if(e.task)unresolved.add(scope(e,e.task));
+      add(key,p,'核对中断的写入','上次操作是否完成还不明确，已暂停重试。请先查阅请求结果。','核对结果','tasks',0,{...e,files},true)
+    }
+    for(const t of [...rows(data.waiting),...rows(data.tasks)]){
+      const p=toProject(data,t.project),key=scope(t,t.id);
+      if(!t.id||t.state!=='ask'||!t.question?.trim()||!p||unresolved.has(key))continue;
+      add('waiting/'+key,p,'任务正在等待答复',t.question,'查看任务','tasks',1,{...t,task:t.id},true)
+    }
+    for(const e of rows(data.alerts)){
+      if(!['PARTIAL','CONTENT_CHANGED'].includes(e.code))continue;
+      const p=toProject(data,e.project),id=scope(e,e.task||e.path);
+      if(!p||p.ignored||unresolved.has(id))continue;
+      const decision=e.needsChoice===true;
+      const key='files/'+e.code+'/'+id+'/'+decision;
+      if(!groups.has(key))groups.set(key,{p,e,decision,paths:new Set()});
+      if(e.path)groups.get(key).paths.add(e.path)
+    }
+    for(const [key,{p,e,decision,paths}] of groups){
+      const files=[...paths].sort(),changed=e.code==='CONTENT_CHANGED';
+      const label=files.length>1?files[0]+' 等 '+files.length+' 份文件':files[0];
+      const reason=decision?'完成稿尚未存档，内容又有变动。请对比后决定要存哪些修改。':e.reason;
+      add(key,p,changed?(decision?'复核完成后的修改':'后续修改'):'未存余稿',[label,reason].filter(Boolean).join(' · '),'查看任务','tasks',decision?1:3,{...e,files},decision)
     }
     for(const e of rows(data.suggestions)){
       const left=toProject(data,e.left),right=toProject(data,e.right);
       if(!left||!right||left.ignored||right.ignored||left.id===right.id)continue;
-      add('pair/'+[left.id,right.id].sort().join('/'),left,'确认项目归属',pairReason(right,e),'核对文件','review',4,e);
+      add('pair/'+[left.id,right.id].sort().join('/'),left,'可能是不同版本',pairReason(right,e),'对照目录','review',4,e);
     }
     for(const m of marksOf(data)){
       if(m.state!=='open'||m.source!=='suggestion')continue;
@@ -123,19 +146,20 @@ const {createManager,managerPending}=(()=>{
       const p=toProject(data,n.project);
       if(!p||n.resolved||!n.note||n.source!=='suggestion')continue;
       const existing=items.get('risk/'+p.id);
-      if(existing&&existing.priority>0&&!existing.evidence?.note&&/核对|复核|缺失|缺件|备份/.test(n.note)){
+      if(existing&&!existing.decision&&existing.priority>0&&!existing.evidence?.note&&/核对|复核|缺失|缺件|备份/.test(n.note)){
         existing.reason+=' '+n.note;existing.evidence=n;continue;
       }
       add('note/'+p.id+'/'+(n.id||n.note),p,'核对工具建议',n.note,'查看依据','archive',4,n);
     }
     const muted=readMuted();
     return [...items.values()].sort((a,b)=>a.priority-b.priority).map(item=>{
-      item.token=hintKey([item.key,item.reason,item.evidence?.id,item.evidence?.requestId,
-        item.action==='mark'?item.evidence.updated:item.action==='tasks'?item.evidence.worktree:item.project?.current]);
+      item.token=hintKey([item.key,item.reason,item.evidence?.id,item.evidence?.requestId,item.evidence?.round,
+        item.evidence?.files,item.evidence?.last,item.action==='mark'?item.evidence.updated:item.evidence?.worktreePath]);
       item.muted=muted.has(item.token);return item;
     });
   }
-  function managerPending(data){return collect(data).filter(item=>!item.muted)}
+  function managerPending(data){return collect(data).filter(item=>item.decision&&!item.muted)}
+  function managerRecords(data){return collect(data).filter(item=>!item.decision&&!item.muted)}
   function history(data={}){
     const all=[],seen=new Set(),tasks=new Map(rows(data.tasks).map(t=>[t.id,t])),observed=new Set();
     function put(v){
@@ -171,7 +195,7 @@ const {createManager,managerPending}=(()=>{
     for(const t of rows(data.tasks)){
       if(observed.has(t.id))continue;
       put({project:t.project,id:t.id,task:t.id,worktree:t.worktree,worktreePath:t.worktreePath,summary:t.title,kind:'finish',actor:t.ai,time:t.updated||t.created,
-        base:t.base,commit:t.commit,files:t.saved||t.files,evidence:t,result:({done:'已完成',run:'进行中',stop:'已中断',error:'异常',ask:'待确认'})[t.state]||'已记录'});
+        base:t.base,commit:t.commit,files:t.saved||t.files,evidence:t,result:({done:'已完成',run:'进行中',stop:'已中断',error:'异常',ask:'等待继续'})[t.state]||'已记录'});
     }
     for(const n of rows(data.notes)){
       put({id:n.id,time:n.time,summary:n.note,project:n.project,kind:'note',evidence:n,actor:n.source,
@@ -245,13 +269,15 @@ const {createManager,managerPending}=(()=>{
     const backup=rows(data.backups).find(b=>b.id===p.id||b.project===p.id);
     const backlog=forProject(data,collect(data),p.id);
     const start=current?[current.version,current.title||current.label,current.branch].filter(Boolean).join(' · '):'当前采用版本未确认';
-    const pending=backlog.map(i=>i.title+' · '+i.reason);
+    const pending=backlog.filter(i=>i.decision).map(i=>i.title+' · '+i.reason);
     const lines=['# '+p.name+' · 交接摘要','','当前状态　'+(p.status||'未知'),'继续起点　'+start,
       '保护范围　'+(p.protectedText||'尚未核实'),...(current?.summary?[current.summary]:[]),
       ...(/暂停|搁置/.test(p.status||'')?['项目已暂停或搁置，恢复制作前需重新确认范围。']:[])];
     function section(title,items,empty){lines.push('','## '+title,...(items.length?items.map(i=>'- '+i):[empty]))}
     section('用户决定',unique(decisions),'没有可核对的明确决定。');
     section('剩余事项',pending,'暂无已登记的待办。');
+    const records=backlog.filter(i=>!i.decision).map(i=>i.title+' · '+i.reason);
+    if(records.length)section('整理线索',records);
     if(personal.length)section('个人批注',personal);
     if(notes.length)section('项目备注',unique(notes));
     section('关键入口',rows(p.locations),'尚未登记位置。');
@@ -346,6 +372,7 @@ const {createManager,managerPending}=(()=>{
         if(item.action==='mark')return ctx.route(item.project,item.evidence.nodeId,item.evidence);
         if(item.action==='tasks'){
           const e=item.evidence;
+          if(item.key.startsWith('interrupted/'))return ctx.tasks(e.worktreePath||e.worktree,null,null,'events');
           return ctx.tasks(e.worktreePath||e.worktree,e.task,!e.task&&item.key.startsWith('advice/')?e.id:null)
         }
         if(item.action==='review')return ctx.review(item.evidence);
@@ -355,7 +382,7 @@ const {createManager,managerPending}=(()=>{
       });
     }
     function update(){
-      items=collect(data);
+      items=collect(data).filter(i=>tab==='insights'?!i.decision:i.decision);
       historyRows=tab==='timeline'||tab==='dot'?history(data):[];
       ctx.onData?.(data);
     }
@@ -374,11 +401,13 @@ const {createManager,managerPending}=(()=>{
       info(scroll,'依据',src.note?source(src.source):src.code?'当前保护提醒':src.left?'目录归属线索':'本机项目记录');
       info(scroll,'提示码',src.code);info(scroll,'工作树',src.worktree);info(scroll,'任务编号',src.task);
       if(item.action==='mark')markInfo(scroll,src);
+      info(scroll,'所在工作树',src.worktreePath);
+      if(src.files?.length)info(scroll,'涉及文件',src.files.join('、'));
       info(scroll,'相关位置',item.project?.locations?.join('、'));
       info(scroll,'另一位置',toProject(data,src.right===item.project?.id?src.left:src.right)?.locations?.join('、'));
       const stamp=item.action==='mark'?src.updated:src.time;
       info(scroll,'记录时间',stamp?when(stamp):'');
-      message(scroll,'暂不提醒只隐藏本机的这一项。原有版本、决定和保护状态保持不变，可在待确认页恢复。');
+      message(scroll,'只隐藏本机的这一项，不改变版本、决定和保护状态。可在本页的「暂不提醒」中恢复。');
       button(actions,item.muted?'恢复提醒':'暂不提醒',()=>defer(item));
       button(actions,item.label,()=>act(item),'arrow','mg-primary');
     }
@@ -389,36 +418,71 @@ const {createManager,managerPending}=(()=>{
       if(cover){
         const preview=elem(img,'img');preview.alt='';preview.loading='lazy';preview.src=cover;
         preview.onerror=()=>{preview.remove();icon(img,'file')};
-      }else icon(img,'file');
+      }else icon(img,item.action==='protect'?'shield':item.action==='review'?'fork':item.decision?'warning':'file');
       const copy=box(row,'mg-copy');
       elem(copy,'strong','',[item.project?.name||'项目库',item.title].join(' · '));
+      const e=item.evidence;
+      const full=e.worktreePath||e.worktree||item.project?.subtitle||item.project?.locations?.[0];
+      const where=e.worktreePath?e.worktreePath.split(/[\\/]/).slice(-3).join(' / '):item.project?.locations?.[0]||full;
+      const place=[where,e.taskTitle||e.title].filter(Boolean).join('  ·  ');
+      if(place){const sub=word(copy,place,'mg-place');sub.title=full||place}
       const line=message(copy,item.reason);line.title=item.reason;
       const btn=button(row,item.label,()=>act(item),'',first?'mg-accent':'');icon(btn,'next');
       const extra=button(row,null,()=>inspectItem(item),'dots','mg-more mg-quiet');
       extra.setAttribute('aria-label',item.title+' · 依据和提醒选项');extra.title='查看依据或调整提醒';
     }
     function todo(p,full=false){
+      const records=tab==='insights';
       const selection=full?forProject(data,items,filter):items;
       const current=selection.filter(i=>!i.muted),hidden=selection.filter(i=>i.muted);
-      const title=full?section(p,'待确认'):section(p,'待你确认');
+      const title=section(p,records?'整理线索':full?'待确认':'待你确认');
       if(!full&&current.length)word(title,current.length,'mg-count');
       if(!full&&(current.length||hidden.length)){
         const all=button(title,'查看全部',()=>ctx.go?ctx.go('pending'):open('pending'),'','mg-quiet');icon(all,'next')
       }
-      if(full){
+      if(full&&items.length){
         const tools=box(title,'mg-tools');
-        select(tools,'筛选待确认项目',[['','全部项目'],...projectOptions(data)],filter,id=>{filter=id;paint()});
-        const tabs=box(tools,'mg-tabs');
-        for(const [label,hiddenTab] of [['待处理 '+current.length,false],['暂不提醒 '+hidden.length,true]]){
-          const b=button(tabs,label,()=>{muted=hiddenTab;paint()},'','mg-tab');
-          b.setAttribute('aria-pressed',String(muted===hiddenTab));
+        const ids=new Set(items.flatMap(i=>[i.project?.id,i.action==='review'?i.evidence.right:null]));
+        const opts=projectOptions({projects:rows(data.projects).filter(v=>ids.has(v.id))});
+        if(opts.length>1)select(tools,records?'筛选线索项目':'筛选待确认项目',[['','全部项目'],...opts],filter,id=>{filter=id;muted=false;paint()});
+        if(hidden.length||muted){
+          const tabs=box(tools,'mg-tabs');
+          for(const [label,hiddenTab] of [[(records?'全部线索 ':'待处理 ')+current.length,false],['暂不提醒 '+hidden.length,true]]){
+            const b=button(tabs,label,()=>{muted=hiddenTab;paint()},'','mg-tab');
+            b.setAttribute('aria-pressed',String(muted===hiddenTab))
+          }
         }
       }
       const show=full?(muted?hidden:current):current.slice(0,2);
-      if(data.suggestionsTruncated)message(p,'相似目录超过 300 组。当前统计本批，处理后会继续补充。');
-      if(!show.length)return empty(p,muted?'没有暂时隐藏的提醒。':'暂无需要你处理的事项。');
+      if(records){
+        message(p,'这里保留工具建议和可选的整理记录。无需逐条确认，未操作的目录保持独立。');
+        if(data.suggestionsTruncated)message(p,'版本线索超过 300 组，此处显示其中 300 组。')
+      }
+      if(!show.length){
+        if(muted)return empty(p,'没有暂时隐藏的记录。');
+        if(records)return empty(p,'暂无其他整理线索。');
+        if(!full||filter||hidden.length)return empty(p,hidden.length?'其余事项已暂不提醒。':data.unavailable?'已检查的项目中没有待确认事项。':'暂无需要你处理的事项。');
+        const clear=box(p,'mg-clear'),art=box(clear,'mg-done');
+        art.setAttribute('aria-hidden','true');
+        const line=box(art,'mg-track');elem(line,'i');elem(line,'i');elem(line,'i');icon(art,'tick');
+        elem(clear,'h3','',data.unavailable?'已检查的项目暂无待确认事项':'没有需要你决定的事');
+        const org=data.organization;
+        message(clear,org?.folders?'已自动收起 '+org.repositories+' 个项目下的 '+org.folders+' 个子目录，文件位置不变。':'同名目录会分开保留，普通建议已归入整理线索。');
+        const links=box(clear,'mg-clear-actions');
+        if(ctx.library)button(links,'查看项目库',()=>ctx.library(),'','mg-primary');
+        button(links,'整理线索',()=>ctx.go?ctx.go('insights'):open('insights'));
+        return
+      }
       const panel=box(p,'mg-pending');
-      show.forEach((item,i)=>todoRow(panel,item,i===0));
+      let shown=0;
+      function more(){
+        const end=Math.min(shown+30,show.length);
+        for(;shown<end;shown++)todoRow(panel,show[shown],shown===0&&!records);
+        if(shown<show.length){
+          const next=button(p,'显示更多',()=>{next.remove();more()},'','mg-quiet mg-earlier')
+        }
+      }
+      more()
     }
     function markInfo(scroll,mark){
       info(scroll,'版本节点',mark.nodeId);
@@ -506,7 +570,7 @@ const {createManager,managerPending}=(()=>{
       message(scroll,'时间按本机时区 '+zone+' 展示。正式启用前需另行核对调度来源和时区。');
       const opt=elem(scroll,'label','mg-pref');
       word(opt,'仅重要事项提醒');const quiet=elem(opt,'input');quiet.type='checkbox';quiet.checked=data.settings?.quiet!==false;
-      message(scroll,'正常存档和缓存变化默认静默。需要核对的旧稿、依赖和工具建议保留在待确认里。');
+      message(scroll,'待确认只显示需要你决定的事。目录关联、一般提醒和工具建议可在「整理线索」查看。');
       const error=message(scroll,'');error.setAttribute('role','status');
       button(actions,'取消',closePopup);
       const save=button(actions,'保存本机偏好',async()=>{
@@ -607,17 +671,17 @@ const {createManager,managerPending}=(()=>{
       if(data.unavailable)message(root,'有 '+data.unavailable+' 个工作树暂时无法核对。以下只列出可读取的记录，请检查目录和连接。');
       if(tab==='dot')dot(root);
       else if(tab==='timeline')timeline(root,true);
-      else if(tab==='pending')todo(root,true);
+      else if(tab==='pending'||tab==='insights')todo(root,true);
       else summary(root);
     }
     async function open(which='dot',p){
-      close();tab=which;project=p;filter=tab==='timeline'?(p?.id||p||''):'';kind=query='';max=tab==='dot'?5:30;muted=checking=false;
+      close();data=null;items=[];tab=which;project=p;filter=tab==='timeline'?(p?.id||p||''):'';kind=query='';max=tab==='dot'?5:30;muted=checking=false;
       const current=token;
       root=elem(host,'section','mg-page mg-page-'+which);
-      root.setAttribute('aria-label',({dot:'Dot 管理中心',timeline:'时间线',pending:'待确认',handoff:'交接与统计'})[which]||'项目管理');
+      root.setAttribute('aria-label',({dot:'Dot 管理中心',timeline:'时间线',pending:'待确认',insights:'整理线索',handoff:'交接与统计'})[which]||'项目管理');
       const progress=message(root,'正在读取本机记录…');
       try{
-        const result=await ctx.getData();
+        const result=await ctx.getData(which);
         if(token!==current)return;
         data=result;update();paint();
       }catch(e){
@@ -626,8 +690,20 @@ const {createManager,managerPending}=(()=>{
         button(root,'重试',()=>open(which,p),'scan');
       }
     }
-    return {open,close};
+    // 任务继续后原地撤下问题。保留筛选和滚动位置，列表未变时不重建控件。
+    function syncPending(next){
+      if(tab!=='pending'||!root||!data||dlg?.open)return;
+      const newer=collect(next).filter(i=>i.decision);
+      const stamp=list=>JSON.stringify(list.map(i=>[i.token,i.muted]));
+      if(stamp(items)===stamp(newer)&&data.unavailable===next.unavailable)return;
+      const y=root.scrollTop;
+      items=newer;data=next;
+      if(filter&&!items.some(i=>i.project?.id===filter))filter='';
+      if(muted&&!items.some(i=>i.muted))muted=false;
+      paint();root.scrollTop=y
+    }
+    return {open,close,syncPending};
   }
-  if(typeof module!=='undefined'&&module.exports)module.exports={collect,history,filterEvents,unionSeconds,stats,handoff,managerPending,createManager};
+  if(typeof module!=='undefined'&&module.exports)module.exports={collect,history,filterEvents,unionSeconds,stats,handoff,managerPending,managerRecords,createManager};
   return {createManager,managerPending};
 })();

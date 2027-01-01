@@ -1,6 +1,6 @@
 'use strict';
 /* 任务界面只对当前选中的试验目录发请求。不从文件变化猜测执行者或完成状态。 */
-const taskState = t => ({run:'进行中', done:'已完成', ask:'待确认', stop:'已中断', error:'出错'}[t.state] || '未确认');
+const taskState = t => ({run:'进行中', done:'已完成', ask:'等待继续', stop:'已中断', error:'出错'}[t.state] || '未确认');
 const archiveState = t => ({unsaved:'未存档',partial:'部分已存',saved:'已存档',blocked:'已拦截'}[t.archive] ||
   (t.commit ? (t.remaining?.length?'部分已存':'已存档') : '未存档'));
 const protectionState = t => ({none:'未保护',local:'本地 Git',partial:'部分保护'}[t.protection] || '待核对');
@@ -10,6 +10,8 @@ const actionNames = {save:'正式存档',preview:'预览',fork:'独立开线',st
 const taskFiles = text => [...new Set(text.split(/\r?\n/).map(x=>x.trim().replaceAll('\\','/')).filter(Boolean))];
 const taskMode = s => s.paused ? '写入已暂停' : s.mode === 'C' ? '画布统一执行' : '只读建议';
 function taskHint(t, status) {
+  const question=status?.waiting?.find(v=>v.id===t.id)?.question;
+  if(t.state==='ask'&&question)return question+' 请回到发起任务的工具答复。';
   if(t.commit && t.remaining?.length) return '以下文件当时未归档，不在本次验收范围内。请核对后从画布手动存档。';
   if(t.commit) return '已关联实际存档，不重复提交。';
   if(t.archive==='blocked') return '上次操作未完成。请先核对文件和拦截原因。';

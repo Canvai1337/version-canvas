@@ -32,6 +32,7 @@ pub(super) fn public(mut t: V) -> Result<V> {
         "turns",
         "epoch",
         "fileIssues",
+        "question",
     ] {
         t.as_object_mut().ok_or("任务记录损坏")?.remove(k);
     }
@@ -74,7 +75,11 @@ fn reminders(tasks: &[V], s: &V) -> Vec<V> {
             } else {
                 ("UNSAVED", "任务已结束，文件仍未存档。")
             };
-            out.push(json!({"task":t["id"],"path":f,"code":code,"reason":reason,"requestId":problem["requestId"],"action":problem["action"]}));
+            // 已存档文件上的新修改、主动留下的部分余稿不要求用户再确认。
+            let needs_choice = state == "done" && code == "CONTENT_CHANGED"
+                && (strv(t, "commit").is_empty() || residual.contains(&f))
+                && !matches!(strv(problem,"code"),"TOO_LARGE"|"SENSITIVE"|"EXCLUDED"|"BINARY"|"ENCODING");
+            out.push(json!({"task":t["id"],"path":f,"code":code,"reason":reason,"requestId":problem["requestId"],"action":problem["action"],"needsChoice":needs_choice}));
         }
     }
     for f in dirty {
@@ -214,14 +219,17 @@ impl Ledger {
             return Err("进度只能更新活跃任务".into());
         }
         let changed = t["state"] != state;
+        update_question(&mut t, q, state)?;
         t["state"] = json!(state);
         t["progress"] = json!(percent);
         t["updated"] = json!(now());
         self.put(p, &t)?;
+        if changed || state == "ask" { pending_changed(); }
         if changed {
             let reason = match state {
                 "run" => "继续",
-                "ask" => "待确认",
+                "ask" if t["question"].is_string() => "等待答复",
+                "ask" => "等待继续",
                 "error" => "出错",
                 _ => "已中断",
             };
@@ -229,18 +237,40 @@ impl Ledger {
         }
         public(t)
     }
+    // 只向本机界面提供等待答复的任务和中断的写入。常规批查仍不附带任务正文。
+    fn add_choices(&self, p: &Path, row: &mut V, tasks: &[V]) -> Result<()> {
+        let waiting = tasks.iter()
+            .filter(|t| t["state"] == "ask" && !strv(t, "question").is_empty())
+            .map(|t| json!({"id":t["id"],"title":t["title"],"state":"ask","ai":t["ai"],
+                "round":round_number(t),"question":t["question"]})).collect::<Vec<_>>();
+        if let Some(alerts) = row["alerts"].as_array_mut() {
+            let titles: BTreeMap<_, _> = tasks.iter().map(|t| (strv(t,"id"), &t["title"])).collect();
+            for alert in alerts.iter_mut().filter(|a| a["needsChoice"] == true) {
+                if let Some(title) = titles.get(strv(alert, "task")) {
+                    alert["taskTitle"] = (*title).clone();
+                }
+            }
+        }
+        let uncertain: Vec<_> = self.reconcile_rows(p, true)?.into_iter()
+            .filter(|v| v["state"] == "unknown").collect();
+        row["waiting"] = json!(waiting);
+        row["uncertain"] = json!(uncertain);
+        Ok(())
+    }
     pub(super) fn report(&self, p: &Path, s: &V, ui: bool) -> Result<V> {
         let (id, mode, paused, _) = self.settings_for(p)?;
         let tasks = self.tasks(p)?;
         let alerts = reminders(&tasks, s);
         let decisions = if ui { self.ui_decisions(p)? } else { self.decisions(p)? };
-        let tasks = tasks.into_iter().map(public).collect::<Result<Vec<_>>>()?;
         let checked: i64 = self
             .db
             .query_row("SELECT checked FROM scans WHERE place=?", [key(p)], |r| r.get(0))?;
-        Ok(
-            json!({"root":self.root,"project":id,"worktree":key(p),"mode":mode,"paused":paused,"checked":checked,"branch":s["branch"],"head":s["head"],"dirty":s["dirty"],"skipped":s["skipped"],"tasks":tasks,"events":self.events(Some(key(p)),0,i64::MAX)?,"decisions":decisions,"alerts":alerts}),
-        )
+        let mut result = json!({"root":self.root,"project":id,"worktree":key(p),"mode":mode,"paused":paused,"checked":checked,"branch":s["branch"],"head":s["head"],"dirty":s["dirty"],"skipped":s["skipped"],"events":self.events(Some(key(p)),0,i64::MAX)?,"decisions":decisions,"alerts":alerts});
+        if ui {
+            self.add_choices(p, &mut result, &tasks)?;
+        }
+        result["tasks"] = json!(tasks.into_iter().map(public).collect::<Result<Vec<_>>>()?);
+        Ok(result)
     }
     fn cached(&self, p: &Path, force: bool) -> Result<(V, i64, bool)> {
         trial::validate(&self.root, p)?;
@@ -268,10 +298,22 @@ impl Ledger {
         Ok((self.collect(p)?, now(), false))
     }
     pub(super) fn summary(&self, p: &Path, fresh: bool) -> Result<V> {
+        self.summary_view(p, fresh, false)
+    }
+    fn summary_view(&self, p: &Path, fresh: bool, queue: bool) -> Result<V> {
         let (snap, at, cached) = self.cached(p, fresh)?;
         let (project, mode, paused, _) = self.settings_for(p)?;
         let tasks = self.tasks(p)?;
         let alerts = reminders(&tasks, &snap);
+        let outstanding: i64 = self.db.query_row(
+            "SELECT count(*) FROM operations WHERE place=? AND state='pending'",
+            [key(p)],
+            |r| r.get(0),
+        )?;
+        let mut result = json!({"project":project,"mode":mode,"paused":paused,"worktree":key(p),"head":snap["head"],"branch":snap["branch"],"checked":at,"cached":cached,"dirty":strings(&snap["dirty"]).len(),"skipped":snap["skipped"],"review":outstanding,"alertCount":alerts.len(),"alerts":alerts.iter().take(8).collect::<Vec<_>>()});
+        if queue {
+            self.add_choices(p, &mut result, &tasks)?;
+        }
         let mut stats = json!({"total":tasks.len(),"active":0,"done":0,"stop":0,"error":0,"saved":0,"partial":0,"blocked":0,"unsaved":0,"accepted":0});
         for t in tasks {
             let t = public(t)?;
@@ -286,14 +328,8 @@ impl Ledger {
                 stats["accepted"] = json!(stats["accepted"].as_i64().unwrap_or(0) + 1)
             }
         }
-        let outstanding: i64 = self.db.query_row(
-            "SELECT count(*) FROM operations WHERE place=? AND state='pending'",
-            [key(p)],
-            |r| r.get(0),
-        )?;
-        Ok(
-            json!({"project":project,"mode":mode,"paused":paused,"worktree":key(p),"head":snap["head"],"branch":snap["branch"],"checked":at,"cached":cached,"dirty":strings(&snap["dirty"]).len(),"skipped":snap["skipped"],"counts":stats,"review":outstanding,"alertCount":alerts.len(),"alerts":alerts.iter().take(8).collect::<Vec<_>>()}),
-        )
+        result["counts"] = stats;
+        Ok(result)
     }
     pub(super) fn batch(&self, q: &V, queue: bool) -> Result<V> {
         let paths = if q.get("paths").is_none() {
@@ -314,7 +350,7 @@ impl Ledger {
             if !seen.insert(p.clone()) {
                 continue;
             }
-            match self.summary(&p, q["fresh"] == true) {
+            match self.summary_view(&p, q["fresh"] == true, queue) {
                 Ok(mut s) => {
                     if queue {
                         s["decisions"] = json!(self.advice(&p)?);

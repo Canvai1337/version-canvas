@@ -410,7 +410,7 @@ test('1.8 项目可按文件线索查找，名称相似不能直接合并，保�
   input.value='MAIN.rs';input.oninput();
   assert.ok(ui.button('松林'));assert.ok(!ui.button('松林-旧'));
   await ui.press('已忽略');assert.ok(ui.button('松林副本'));assert.ok(!ui.button('松林'));
-  await ui.press('待核对');await ui.press('归为同一项目');
+  await ui.press('目录关联');await ui.press('归为同一项目');
   assert.equal(ui.$('lcDialog').open,true);
   assert.ok(!ui.sent.some(q=>q.action==='organize'));
   await ui.press('取消');

@@ -652,6 +652,7 @@ fn library(app:State<'_,App>,request:serde_json::Value)->Res<serde_json::Value>{
 
 #[tauri::command(async)]
 fn activity(app:State<'_,App>,request:serde_json::Value)->Res<serde_json::Value>{
+    if request["action"] == "pendingRevision" {return Ok(serde_json::json!(ledger::pending_revision()))}
     let _op=lock(&app.op);
     lock(app.book.as_ref().ok_or("本机后台未连接")?).call(&request,true)
 }

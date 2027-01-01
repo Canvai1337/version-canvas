@@ -106,11 +106,12 @@ function createStudio(ctx){
       protectedText:p.hasMissingRefs?'工程依赖待核对':'暂未验证独立副本',versions:[],current:''}
   }
   let graph, state, all=[], dotData, screen='', selected, listMode=false, filter='全部项目',kind='',phase='',author='',order='默认',query='',cols=3,dragId;
+  let layout={parent:new Map(),children:new Map(),eligible:new Map()};
   const choices=p=>state?.choices?.[p.id]||{};
   function marks(id){return ask('reviewMarks',{project:id})}
   function setChoice(p,update){
     const old=choices(p),v={...old,...update};state.choices[p.id]=v;
-    return store(p.id,v).catch(e=>{state.choices[p.id]=old;throw e})
+    return store(p.id,v).then(result=>{if(ctx.places&&['archived','experiment','favorite','pin'].some(key=>Object.hasOwn(update,key)))regroup();return result}).catch(e=>{state.choices[p.id]=old;throw e})
   }
   function syncChoices(p){
     const pref=choices(p),focused=p.versions.find(n=>n.id===pref.current);
@@ -125,23 +126,16 @@ function createStudio(ctx){
     else if(p.theme==='film')p.protectedText='工程和素材尚未备份';
   }
   async function hydrate(data){
+    if(ctx.places)pendingRevision=await readRevision();
     const root=await ask('studioOverview');state=root;
     const git=await ask('seedGraph').catch(()=>null);graph=git;
     const entries=data.projects.filter(p=>!p.ignored).map(describe);
     if(ctx.places){
-      const names=new Map();
-      for(const p of entries)names.set(p.name,1+(names.get(p.name)||0));
-      const labels=new Set();
+      const labels=projectLabels(entries);
       for(const p of entries){
         const [alias,...parts]=p.locations[0].split('/');
-        const physical=[data.paths?.[alias]||alias,...parts].join('\\');
-        const parent=physical.split(/[\\/]/).at(-2);
-        p.subtitle=physical;
-        if(names.get(p.name)>1){
-          const name=p.name+' · '+(parent||alias);
-          p.name=labels.has(name)?name+' · '+p.id.slice(-4):name;
-        }
-        labels.add(p.name)
+        p.subtitle=[data.paths?.[alias]||alias,...parts].join('\\');
+        p.name=labels.get(p.id)||p.name
       }
     }
     if(git?.commits?.length){
@@ -152,6 +146,7 @@ function createStudio(ctx){
     all=entries.map(p=>({...p,cover:cache.get(p.theme)||p.cover}));
     const b=await call('protect',{request:{action:'protection'}});
     const film=all.find(p=>p.id===root.film);
+    if(ctx.places)regroup(data);
     if(film){
       const f='工作盘/岛屿来信/放映/灯塔.png';
       if(!cache.has('film'))try{cache.set('film',url(new Blob([await bytes(film.id,f)],{type:'image/png'})))}catch{}
@@ -179,11 +174,11 @@ function createStudio(ctx){
       return (res[k]||[]).map(x=>({...x,worktree:x.worktree||res.worktree||p.split('\\').at(-1),worktreePath:p,project}))
     });
     const seen=new Set(),unique=xs=>xs.filter(x=>!seen.has(x.id)&&seen.add(x.id));
-    return {projects:all,log:d.log,suggestions:d.suggestions,suggestionsTruncated:d.suggestionsTruncated,notes:d.notes,events:taken('events'),alerts:taken('alerts'),tasks:taken('tasks'),
+    return {projects:all,organization:{folders:layout.parent.size,repositories:layout.children.size},waiting:taken('waiting'),uncertain:taken('uncertain'),log:d.log,suggestions:d.suggestions,suggestionsTruncated:d.suggestionsTruncated,notes:d.notes,events:taken('events'),alerts:taken('alerts'),tasks:taken('tasks'),
       decisions:unique(taken('decisions')),backups:b.projects.map(v=>({...v,project:v.id})),backupHistory:b.history,failures:b.failures,
       settings:state.settings,checked:state.checked,trees};
   }
-  async function queueData(data,b,arr=null,unavailable=0){
+  async function queueData(data,b,arr=null,unavailable=0,details=false){
     if(!arr){
       const refs=await call('activity',{request:{action:'projects'}});
       unavailable=refs.unavailable||0;
@@ -206,8 +201,8 @@ function createStudio(ctx){
     const combined=mergeInfo(data,b,arr);
     combined.unavailable=unavailable;
     combined.log=(combined.log||[]).filter(row=>!/^(工具批注意见|新增画面标记|更新画面标记) · /.test(row.summary));
-    combined.marks=(await Promise.all(all.filter(p=>state.markCounts[p.id]).map(async p=>
-      (await marks(p.id)).map(m=>({...m,project:p.id}))))).flat();
+    combined.marks=details?(await Promise.all(all.filter(p=>state.markCounts[p.id]).map(async p=>
+      (await marks(p.id)).map(m=>({...m,project:p.id}))))).flat():[];
     return combined
   }
   let lastUpdate=0,pendingButton,badgeRequest=0;
@@ -219,17 +214,30 @@ function createStudio(ctx){
     if(!count){badge?.remove();return}
     if(badge)badge.textContent=String(count);else h('small','',count,pendingButton)
   }
-  async function updateBadge(){
+  let pendingRevision=null,checkingRevision=false;
+  const readRevision=()=>call('activity',{request:{action:'pendingRevision'}});
+  async function checkPending(){
+    if(!ctx.places||checkingRevision||!state||page.hidden||!cmp.hidden||document.querySelector('dialog[open]'))return;
+    checkingRevision=true;
+    try{
+      const value=await readRevision();
+      if(value!==pendingRevision&&await updateBadge(true))pendingRevision=value
+    }catch{/* 暂时没有结果时保留上一次的显示。 */}
+    finally{checkingRevision=false}
+  }
+  async function updateBadge(quiet=false){
     if(!state||page.hidden)return;
     const current=state,request=++badgeRequest;
     try{
-      const [latest,data,protection]=await Promise.all([ask('studioOverview'),lib('library'),call('protect',{request:{action:'protection'}})]);
+      const [data,protection]=await Promise.all([lib('library'),call('protect',{request:{action:'protection'}})]);
       if(current!==state||request!==badgeRequest)return;
-      state.markCounts=latest.markCounts;
       const updated=await queueData(data,protection);
       if(current!==state||request!==badgeRequest)return;
-      dotData=updated;lastUpdate=Date.now();setCount()
-    }catch{if(current===state&&request===badgeRequest)note('待确认数量暂时无法更新，请在管理中心重新检查。')}
+      if(quiet&&document.querySelector('dialog[open]'))return;
+      dotData=updated;lastUpdate=Date.now();setCount();
+      if(screen==='pending')manager.syncPending?.(updated);
+      return true
+    }catch{if(!quiet&&current===state&&request===badgeRequest)note('待确认数量暂时无法更新，请在管理中心重新检查。')}
   }
   const mediaFor=(n,cover,key)=>cover?[{id:key||n.id,nodeId:n.id,type:'image',label:n.title,poster:cover,url:cover,fingerprint:'demo-'+n.id}]:[];
   function notesGraph(p){
@@ -395,7 +403,7 @@ function createStudio(ctx){
     lastCanvas={id:selected.id,view:drawing(),tree:tree||undefined};
     try{localStorage.setItem(handoffId,JSON.stringify(lastCanvas))}catch{}
   };
-  const preferred=()=>which(lastCanvas?.id)||which('canvas')||all[0];
+  const preferred=()=>which(lastCanvas?.id)||which('canvas')||all.find(p=>!p.foldedInto);
   let reading=null;
   function beginReading(surface){
     const overlay=box(surface,'ws-reading');
@@ -521,7 +529,7 @@ function createStudio(ctx){
         return route(original,dest.node,null,dest.mode,dest.tree,dest.scene)
       }
       if(dest.id==='tasks')return tasks(dest.tree,dest.taskId,dest.tab,dest.query,dest.decisionId);
-      if(['pending','timeline','dot','handoff'].includes(dest.id))return showManager(dest.id,which(dest.project));
+      if(['pending','insights','timeline','dot','handoff'].includes(dest.id))return showManager(dest.id,which(dest.project));
       ({filter,kind,phase,author,order,query}=dest);restoreY=dest.scroll||0;
       switchTo(dest.id)
     }finally{
@@ -766,12 +774,17 @@ function createStudio(ctx){
     }
     const latest=await ask('studioOverview');
     state.markCounts=latest.markCounts;
-    const combined=await queueData(await lib('library'),b,arr,unavailable);
+    const combined=await queueData(await lib('library'),b,arr,unavailable,true);
     if(force&&!unavailable){combined.checked=state.checked=await ask('inspected')}
     return combined
   }
-  const manager=createManager({...shared,go:showManager,route,review:pair=>switchTo('review',pair),tasks:taskJump,
-    getData:()=>gather(false),check:()=>gather(true),onData:d=>{badgeRequest++;dotData=d;state.settings=d.settings;lastUpdate=Date.now();setCount()},
+  const manager=createManager({...shared,go:showManager,library:home,route,review:pair=>switchTo('review',pair),tasks:taskJump,
+    getData:async tab=>{
+      if(tab!=='pending'&&tab!=='insights')return gather(false);
+      const [data,b]=await Promise.all([lib('library'),call('protect',{request:{action:'protection'}})]);
+      if(tab==='insights')state.markCounts=(await ask('studioOverview')).markCounts;
+      return queueData(data,b,null,0,tab==='insights')
+    },check:()=>gather(true),onData:d=>{badgeRequest++;dotData=d;state.settings=d.settings;lastUpdate=Date.now();setCount()},
     saveSettings:s=>ask('settings',s),exportHandoff:async(project,body)=>(await ask('exportHandoff',{project,body})).path});
   function showManager(tab,p){
     if(!mount(tab,null,{project:p?.id}))return;
@@ -910,10 +923,51 @@ function createStudio(ctx){
     if(!items.length){note('未能核实演示视频，请在项目档案查看素材。');return}
     compareOpen(p,items,0,items.length>1?1:-1,0)
   }
+  function regroup(data=ctx.data()){
+    const ignored=(data?.projects||[]).filter(p=>p.ignored);
+    layout=organizeProjects([...all,...ignored],state.choices);
+    for(const project of all)project.foldedInto=layout.parent.get(project.id);
+    if(dotData)dotData.organization={folders:layout.parent.size,repositories:layout.children.size}
+  }
+  async function showSeparately(p,standalone){
+    await setChoice(p,{standalone});
+    if(dialog.open)dialog.close();
+    regroup();sidebar();
+    if(!screen&&currentTab==='library')cards();
+    note(standalone?'已在项目库单独显示，文件位置不变。':'已恢复自动整理。')
+  }
+  function childList(parent){
+    const children=[...(layout.children.get(parent.id)||[])].sort((a,b)=>a.name.localeCompare(b.name,'zh-CN',{numeric:true}));
+    const body=modal(parent.name+' · 子目录');
+    h('p','ws-child-copy','按所属仓库自动收起，原文件和各自的版本记录都在原处。',body);
+    const field=h('input','ws-child-search',null,body);field.type='search';field.placeholder='搜索子目录或工作树';field.setAttribute('aria-label',field.placeholder);
+    const holder=box(body,'ws-child-list');
+    function draw(){
+      const q=field.value.trim().toLowerCase();
+      holder.replaceChildren();
+      for(const p of children){
+        if(q&&![p.name,p.subtitle].join(' ').toLowerCase().includes(q))continue;
+        const row=box(holder,'ws-child-row');
+        const open=btn(row,null,()=>{dialog.close();route(p)},null,'ws-child-link');
+        const text=box(open,'ws-child-text');
+        h('strong','',p.name,text);h('small','',p.locations[0].split('/').join(' / '),text);open.title=p.subtitle;
+        const separate=btn(row,'单独显示',act(async()=>{
+          separate.disabled=true;
+          try{await showSeparately(p,true)}finally{separate.disabled=false}
+        }),null,'ws-independent');
+        separate.setAttribute('aria-label','单独显示 '+p.name);
+      }
+      if(!holder.childElementCount)h('p','ws-child-copy','没有匹配的子目录',holder)
+    }
+    field.oninput=draw;draw();field.focus({preventScroll:true})
+  }
   function options(p){
     const body=modal(p.name+' · 管理项目'),prefs=choices(p);
     const entry=(s,fn,i='folder')=>btn(body,s,act(async()=>{dialog.close();await fn()}),i,'ws-option');
     entry('项目档案',()=>archive(p),'paper');
+    if(layout.children.has(p.id))entry('查看子目录',()=>childList(p));
+    if(layout.parent.has(p.id))entry('在项目库单独显示',()=>showSeparately(p,true));
+    if(prefs.standalone)entry('恢复自动整理',()=>showSeparately(p,false));
     entry('交接与统计',()=>showManager('handoff',p),'clock');
     entry('备份与恢复',()=>protect(p),'shield');
     entry('打开所在目录',()=>reveal(p),'out');
@@ -936,7 +990,7 @@ function createStudio(ctx){
     },'image');
   }
   function sidebar(){
-    const common=all.filter(p=>!choices(p).archived&&!choices(p).experiment&&(ctx.places||p.order<99||choices(p).pin))
+    const common=all.filter(p=>!p.foldedInto&&!choices(p).archived&&!choices(p).experiment&&(ctx.places||p.order<99||choices(p).pin))
       .sort((a,b)=>Number(!!choices(b).pin)-Number(!!choices(a).pin)||([4,1,0,2,3,5].indexOf(a.order)-[4,1,0,2,3,5].indexOf(b.order))).slice(0,5);
     if(!navigation)return;
     pendingButton=navigation.pending;
@@ -955,6 +1009,7 @@ function createStudio(ctx){
   function visibleRows(){
     const term=query.trim().toLowerCase(),lab=currentTab==='lab';
     const matches=all.filter(p=>{
+      if(p.foldedInto&&!term&&!kind&&!phase&&!author&&filter==='全部项目')return false;
       const c=choices(p);
       if(lab!==!!c.experiment||(!lab&&(filter==='已归档')!==!!c.archived))return false;
       if(!lab&&((filter==='已收藏'&&!c.favorite)||(filter==='最近打开'&&!c.opened)))return false;
@@ -984,20 +1039,26 @@ function createStudio(ctx){
       if(p.cover){
         const img=h('img','',null,thumb);img.alt='';img.draggable=false;img.src=p.cover;img.loading='lazy'
       }else{
-        ico(thumb,libraryFileType(p.kind,p.git));h('span','',p.kind,thumb);
+        ico(thumb,libraryFileType(p.kind,p.git));h('span','',p.git?'Git 项目':p.kind,thumb);
       }
       if(!p.cover){thumb.dataset.kind=libraryFileType(p.kind,p.git);thumb.classList.add('ws-plain')}
       const name=box(open,'ws-name');
       if(pref.pin)ico(name,'pin');
       if(pref.favorite)ico(name,'star');
       h('strong','',p.name,name);
-      const sub=box(open,'ws-sub');const meta=h('span','',p.subtitle,sub);meta.title=p.subtitle;
+      const sub=box(open,'ws-sub');const meta=h('span','',ctx.places?p.locations[0].split('/').join(' / '):p.subtitle,sub);meta.title=p.subtitle;
       const status=pref.archived?'已归档':p.status;
       h('small',/待|离线/.test(status)?'wait':/暂停|归档/.test(status)?'off':'',status,sub);
       if(listMode)h('span','ws-date',libraryTime(p.modified),open);
       if(p.theme==='film'){
         const playBtn=ib(card,'对比播放 '+p.name,'play',act(()=>play(p)));playBtn.classList.add('ws-play');
         h('small','ws-length','00:16',thumb)
+      }
+      const subCount=layout.children.get(p.id)?.length;
+      if(subCount){
+        const subBtn=btn(card,subCount+' 个子目录',()=>childList(p),'folder','ws-children');
+        subBtn.setAttribute('aria-label','查看 '+p.name+' 的 '+subCount+' 个子目录');
+        subBtn.title='按 Git 仓库自动整理，点击展开'
       }
       const more=ib(card,p.name+' 更多','more',()=>options(p));more.classList.add('ws-more');
       card.draggable=true;
@@ -1128,7 +1189,7 @@ function createStudio(ctx){
       return taskJump(options.path||currentTree(),null,null,options.tab==='options'?'options':'tasks')
     }
     if(t==='handoff')return showManager(t,selected||preferred());
-    if(['dot','timeline','pending'].includes(t))return showManager(t);
+    if(['dot','timeline','pending','insights'].includes(t))return showManager(t);
     if(t==='protect')return protect();
     switchTo(t)
   }
@@ -1164,6 +1225,6 @@ function createStudio(ctx){
     return true
   }
   return {hydrate,render,preferences,navigate,start,settings,close:release,keys,park,recall,
-    syncPending:()=>{if(Date.now()-lastUpdate>15000)return updateBadge()},
+    checkPending,syncPending:()=>{if(Date.now()-lastUpdate>15000)return updateBadge()},
     active:()=>!!screen||!cmp.hidden||document.activeElement===$('wsSearch')}
 }

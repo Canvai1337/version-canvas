@@ -179,7 +179,7 @@ function libraryTime(t){
       if(action==='discover'||action==='resumeScan'||action==='pauseScan'||action==='cancelScan')tab='scan';
       if(previous?.scan.state!=='running'||completed||interrupted||mutating)notify(message||'');
       if(tab==='scan'&&data.scan.state==='done'&&action!=='watchLibrary'&&(completed||action==='discover'||action==='resumeScan')){
-        notify(places&&singleScanProject(data)?'':libraryMembership(data).length?'整理完成。可在「核对归属」检查相似目录。':'整理完成。可在项目库查看版本线索。')
+        notify(places?'':'整理完成。可在项目库查看版本线索。')
       }
       if(interrupted)notify('本轮整理中断，已有索引保留。请查看下方提示。',true);
       if(!previous&&studio){
@@ -215,7 +215,7 @@ function libraryTime(t){
       if(n)h('small','',String(n),b);
     };
     button('library','项目库','library');
-    button('review','待核对','check',libraryMembership(data).length);
+    button('review','目录关联','check');
     button('shared','共享素材','share',data.shared.length);
     button('protect','备份与恢复','shield');
     button('hidden','已忽略','hidden',data.projects.filter(v=>v.ignored).length);
@@ -237,7 +237,7 @@ function libraryTime(t){
     const focusing=search&&document.activeElement===search;
     const caret=focusing&&search.selectionStart;
     if(!studio)layoutNav();
-    const title=({library:'项目库',scan:'发现与整理',review:'待核对',shared:'共享素材',protect:'备份与恢复',hidden:'已忽略',log:'整理记录'})[tab];
+    const title=({library:'项目库',scan:'发现与整理',review:'目录关联',shared:'共享素材',protect:'备份与恢复',hidden:'已忽略',log:'整理记录'})[tab];
     if(!studio)text($('lcRoute'),'我的项目   /   '+title);
     header.replaceChildren();
     const top=box(header,'lc-header');
@@ -340,7 +340,7 @@ function libraryTime(t){
         if(s.visited+s.remaining){progress.max=s.visited+s.remaining;progress.value=s.visited}
       }
       const counts=line(report);
-      for(const [name,count] of [['在库项目',data.projects.filter(p=>!p.ignored).length],['待核对',libraryMembership(data).length],['共享素材',data.shared.length],['本轮跳过',s.skipped||0]]){
+      for(const [name,count] of [['已索引',data.projects.filter(p=>!p.ignored).length],['版本线索',libraryMembership(data).length],['共享素材',data.shared.length],['本轮跳过',s.skipped||0]]){
         label(counts,name);h('strong','',count,counts);
       }
       const actions=single?null:line(report);
@@ -351,7 +351,7 @@ function libraryTime(t){
         places.actions(report,true)
       }else{
         btn(actions,'查看项目库',()=>go('library'),'library','lc-primary');
-        if(libraryMembership(data).length)btn(actions,'核对归属',()=>go('review'),'check');
+        if(libraryMembership(data).length)btn(actions,'查看目录关联',()=>go('review'),'check');
       }
       if(s.warnings?.length){
         const boxWarn=h('details','lc-warnings',null,report);
@@ -401,16 +401,16 @@ function libraryTime(t){
   }
   function reviewPage(){
     let pairs=libraryMembership(data);
-    if(!pairs.length)return empty('暂时没有待核对的归属','遇到名称相似或关系不明确的项目时，会在这里列出依据。');
+    if(!pairs.length)return empty('暂无版本线索','同名目录默认保持独立。明确的版本或副本线索会保留在这里。');
     if(reviewTarget){
       const focused=pairs.find(p=>p.left===reviewTarget.left&&p.right===reviewTarget.right);
       const top=line(content);
-      explanation(top,focused?'正在核对从待确认打开的两个目录。':'这组目录已处理或发生变化，请重新选择。');
+      explanation(top,focused?'这两个目录已分开保留，可按需调整归属。':'这组目录已处理或发生变化，请重新选择。');
       btn(top,'查看全部 '+pairs.length+' 组',()=>go('review'));
       if(!focused)return;
       pairs=[focused]
     }else if(data.suggestionsTruncated){
-      explanation(content,'当前显示 300 组，处理后会继续补充。')
+      explanation(content,'当前仅展示前 300 条线索，同名目录已自动分开。')
     }
     explanation(content,'核对相似目录。只改变项目库的归属，不合并 Git、不移动原文件。');
     function draw(pair){
@@ -592,7 +592,9 @@ function libraryTime(t){
   });
   // Dot 发起扫描后只查索引序号；不打断正在填的表单。
   if(typeof setInterval==='function')setInterval(async()=>{
-    if(studio?.active()||page.hidden||document.hidden||busy||document.querySelector('dialog[open]')||!data||data.scan.state==='running')return;
+    if(page.hidden||document.hidden||busy||document.querySelector('dialog[open]')||!data||data.scan.state==='running')return;
+    if(studio?.checkPending)await studio.checkPending();
+    if(studio?.active()||busy||document.querySelector('dialog[open]'))return;
     const current=seq;
     try{const stamp=await libraryRequests('libraryStamp');
       if(current===seq&&!busy&&!studio?.active()&&!document.querySelector('dialog[open]')&&stamp!==data.stamp)load();

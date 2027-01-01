@@ -12,21 +12,34 @@ fn 独立编号不等于版本_显式版本和备份可核对() {
 }
 
 #[test]
-fn 同名目录很多时仍为其他系列保留核对位置_超出本页明确标记() {
+fn 同名目录再多也不配对_明确版本只关联同父目录下的原名() {
     let mut dirs = BTreeMap::new();
-    for i in 0..30 {
-        let title = if i < 28 { "图册" } else { "资料" };
-        dirs.insert(format!("位置{i}/{title}"), json!({"name":title, "files":[]}));
+    for i in 0..500 {
+        dirs.insert(format!("位置{i}/图册"), json!({"name":"图册","files":[]}));
     }
-    let catalog = Catalog::build(dirs, vec![], vec![]);
-    assert_eq!(catalog.suggestions.len(), 300);
-    assert!(catalog.truncated);
-    let mut pairs = BTreeSet::new();
-    for item in &catalog.suggestions {
-        let a = txt(item, "left");
-        let b = txt(item, "right");
-        assert_ne!(a, b);
-        assert!(pairs.insert(pair(a, b)));
+    for (dir, name) in [("位置0","图册_副本"),("位置0","图册_v2"),("独立盘","图册_v3")] {
+        dirs.insert(format!("{dir}/{name}"),json!({"name":name,"files":[]}));
     }
-    assert!(catalog.suggestions.iter().any(|s| catalog.projects[txt(s, "left")]["name"] == "资料"));
+    let c = Catalog::build(dirs.clone(), vec![], vec![]);
+    assert_eq!(c.projects.len(), 503);
+    assert_eq!(c.suggestions.len(), 2);
+    assert!(!c.truncated);
+    let first = &c.suggestions[0];
+    for v in &c.suggestions {
+        assert_eq!(c.projects[txt(v,"left")]["locations"][0], "位置0/图册");
+    }
+    let edit = json!({"op":"dismiss","project":first["left"],"other":first["right"]});
+    let pinned = Catalog::build(dirs, vec![edit], vec![]);
+    assert!(!pinned.suggestions.iter().any(|v| v["id"]==first["id"]));
+}
+#[test]
+fn 仓内同名子工程或跨类型文件夹不猜测归属() {
+    let mut dirs = BTreeMap::new();
+    dirs.insert("盘/主仓".into(), json!({"git":"盘/主仓/.git","gitMarker":true,"files":[],"name":"主仓"}));
+    for (dir,name,kind) in [("盘/主仓","样本","软件"),("盘/主仓","样本_v2","软件"),("盘","图片","图片"),("盘","图片副本","软件")] {
+        dirs.insert(format!("{dir}/{name}"),json!({"name":name,"kind":kind,"files":[{"role":"工程入口"}]}));
+    }
+    let c = Catalog::build(dirs,vec![],vec![]);
+    assert_eq!(c.projects.len(),5);
+    assert!(c.suggestions.is_empty());
 }
